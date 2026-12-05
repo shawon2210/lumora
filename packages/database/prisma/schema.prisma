@@ -21,6 +21,7 @@ enum Subscription {
 
 enum BlogPostStatus {
   DRAFT
+  IN_REVIEW
   PUBLISHED
   ARCHIVED
 }
@@ -109,6 +110,7 @@ model BlogPost {
   canonicalUrl   String?
   authorId    String
   status      BlogPostStatus  @default(DRAFT)
+  version     Int             @default(0)
   publishedAt DateTime?
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt

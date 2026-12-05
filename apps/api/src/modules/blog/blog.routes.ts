@@ -1,11 +1,13 @@
 ﻿import { Router } from 'express';
-import { listPosts, getPost, createPost, updatePost, deletePost } from './blog.controller';
+import { listPosts, getPost, createPost, updatePost, decideReview, deletePost } from './blog.controller';
 import { authenticate } from '@/middleware/auth';
+import { requireRole } from '@/middleware/rbac';
 import { validate } from '@/middleware/validate';
 import { auditLog } from '@/middleware/audit';
 import {
   createPostSchema,
   updatePostSchema,
+  editorialDecisionSchema,
   paginationSchema,
   paramsSchema,
 } from '@lumora/validators';
@@ -238,6 +240,15 @@ router.put(
  *       404:
  *         description: Blog post not found
  */
+router.post(
+  '/posts/:id/decision',
+  authenticate,
+  requireRole('MODERATOR'),
+  validate({ body: editorialDecisionSchema, params: paramsSchema }),
+  auditLog('UPDATE', 'BlogPost'),
+  decideReview,
+);
+
 router.delete(
   '/posts/:id',
   authenticate,

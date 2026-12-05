@@ -68,7 +68,7 @@ const options: swaggerJsdoc.Options = {
             content: { type: 'string' },
             coverImage: { type: 'string' },
             author: { $ref: '#/components/schemas/User' },
-            status: { type: 'string', enum: ['DRAFT', 'PUBLISHED', 'ARCHIVED'] },
+            status: { type: 'string', enum: ['DRAFT', 'IN_REVIEW', 'PUBLISHED', 'ARCHIVED'] },
             tags: { type: 'array', items: { type: 'string' } },
             publishedAt: { type: 'string', format: 'date-time' },
             createdAt: { type: 'string', format: 'date-time' },

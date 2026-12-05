@@ -38,6 +38,19 @@ export async function updatePost(req: Request, res: Response, next: NextFunction
   }
 }
 
+export async function decideReview(req: Request, res: Response, next: NextFunction) {
+  try {
+    const post = await blogService.decideReview(
+      req.params.id as string,
+      req.user as { id: string; role: string },
+      req.body.decision,
+    );
+    sendSuccess(res, post);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function deletePost(req: Request, res: Response, next: NextFunction) {
   try {
     await blogService.deletePost(req.params.id as string, req.user as any);
