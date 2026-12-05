@@ -1,0 +1,29 @@
+{
+  "source": "publishing.editorial",
+  "p95TargetMs": 50,
+  "events": [
+    {
+      "at": "2026-04-12T18:04:11.221Z",
+      "level": "error",
+      "code": "40001",
+      "message": "could not serialize access due to concurrent update",
+      "relation": "BlogPost",
+      "query": "UPDATE \"BlogPost\" SET status = $1 WHERE id = $2",
+      "reviewers": ["rev_a", "rev_b"],
+      "symptom": "both reviewers committed a status write for the same in-review post"
+    },
+    {
+      "at": "2026-04-12T18:04:11.980Z",
+      "level": "error",
+      "code": "55P03",
+      "sqlstate": "lock_not_available",
+      "message": "canceling statement due to lock timeout",
+      "waitEvent": "Lock/tuple",
+      "lockMode": "FOR UPDATE",
+      "relation": "BlogPost",
+      "query": "SELECT id, status FROM \"BlogPost\" WHERE id = $1 FOR UPDATE",
+      "lockTimeoutMs": 5000,
+      "symptom": "row lock held across audit insert and notification send"
+    }
+  ]
+}
