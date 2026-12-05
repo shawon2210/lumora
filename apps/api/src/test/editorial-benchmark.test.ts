@@ -8,7 +8,7 @@ import {
   WINNING_TRANSITION,
 } from '../modules/blog/editorial/pipeline';
 import { SimulatedEditorialRow } from '../modules/blog/editorial/row';
-import type { EditorialStore } from '../modules/blog/editorial/types';
+import type { EditorialDecision, EditorialStore } from '../modules/blog/editorial/types';
 
 const REVIEWERS = 8;
 const ROW_LOCK_HOLD_MS = 20;
@@ -16,7 +16,7 @@ const ROW_LOCK_HOLD_MS = 20;
 function optimisticStore(
   row: SimulatedEditorialRow,
   reviewerId: string,
-  decision: 'approve' | 'reject',
+  decision: EditorialDecision,
 ): EditorialStore {
   return {
     read: (id) => row.read(id),
