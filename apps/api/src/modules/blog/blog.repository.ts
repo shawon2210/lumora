@@ -171,6 +171,35 @@ export class BlogRepository {
     return prisma.blogPost.delete({ where: { id } });
   }
 
+  readEditorialVersion(id: string) {
+    return prisma.blogPost.findUnique({
+      where: { id },
+      select: { id: true, status: true, version: true },
+    });
+  }
+
+  async compareAndSwapStatus(input: {
+    id: string;
+    expectedVersion: number;
+    from: BlogPostStatus;
+    to: BlogPostStatus;
+    publish: boolean;
+  }): Promise<boolean> {
+    const result = await prisma.blogPost.updateMany({
+      where: {
+        id: input.id,
+        version: input.expectedVersion,
+        status: input.from,
+      },
+      data: {
+        status: input.to,
+        version: { increment: 1 },
+        ...(input.publish ? { publishedAt: new Date() } : {}),
+      },
+    });
+    return result.count === 1;
+  }
+
   findOrCreateTag(name: string) {
     return prisma.blogTag.upsert({
       where: { slug: tagSlug(name) },

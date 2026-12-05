@@ -1,5 +1,9 @@
+import type { BlogPostStatus } from '@prisma/client';
 import { blogRepository } from './blog.repository';
-import { NotFoundError, ForbiddenError } from '@/utils/errors';
+import { applyOptimisticDecision } from './editorial/pipeline';
+import { prismaEditorialStore } from './editorial/prisma-store';
+import type { EditorialDecision } from './editorial/types';
+import { NotFoundError, ForbiddenError, ConflictError } from '@/utils/errors';
 import { generateSlug, makeUniqueSlug } from '@/utils/slug';
 import { getPaginationParams, buildPaginationMeta } from '@/utils/pagination';
 
@@ -96,15 +100,42 @@ export class BlogService {
     if (input.excerpt !== undefined) data.excerpt = input.excerpt;
     if (input.content !== undefined) data.content = input.content;
     if (input.coverImage !== undefined) data.coverImage = input.coverImage;
-    if (input.status !== undefined) {
-      data.status = input.status;
-      if (input.status === 'PUBLISHED' && !existing.publishedAt) {
-        data.publishedAt = new Date();
+    if (input.status !== undefined && input.status !== existing.status) {
+      const applied = await blogRepository.compareAndSwapStatus({
+        id,
+        expectedVersion: existing.version,
+        from: existing.status,
+        to: input.status as BlogPostStatus,
+        publish: input.status === 'PUBLISHED' && !existing.publishedAt,
+      });
+      if (!applied) {
+        throw new ConflictError('Post status changed concurrently');
       }
     }
     if (input.tags !== undefined) data.tags = input.tags;
 
-    const post = await blogRepository.updatePost(id, data as any);
+    const hasFieldUpdates = Object.keys(data).length > 0 || input.tags !== undefined;
+    const post = hasFieldUpdates
+      ? await blogRepository.updatePost(id, data as any)
+      : await blogRepository.findPostById(id);
+    if (!post) throw new NotFoundError('Blog post');
+    return formatPost(post);
+  }
+
+  async decideReview(id: string, user: { id: string; role: string }, decision: EditorialDecision) {
+    if (user.role !== 'ADMIN' && user.role !== 'MODERATOR') {
+      throw new ForbiddenError('Only editors can decide a post in review');
+    }
+
+    const outcome = await applyOptimisticDecision(prismaEditorialStore, id, user.id, decision);
+    if (outcome.outcome === 'missing') throw new NotFoundError('Blog post');
+    if (outcome.outcome === 'illegal') throw new ConflictError('Only posts in review can be decided');
+    if (outcome.outcome === 'conflict') {
+      throw new ConflictError('Another reviewer already decided this post');
+    }
+
+    const post = await blogRepository.findPostById(id);
+    if (!post) throw new NotFoundError('Blog post');
     return formatPost(post);
   }
 

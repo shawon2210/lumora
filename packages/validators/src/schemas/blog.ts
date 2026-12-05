@@ -9,7 +9,14 @@ export const createPostSchema = z.object({
   status: z.enum(['DRAFT', 'PUBLISHED']).default('DRAFT'),
 });
 
-export const updatePostSchema = createPostSchema.partial();
+export const updatePostSchema = createPostSchema.partial().extend({
+  status: z.enum(['DRAFT', 'IN_REVIEW', 'PUBLISHED', 'ARCHIVED']).optional(),
+});
+
+export const editorialDecisionSchema = z.object({
+  decision: z.enum(['approve', 'request_changes', 'reject']),
+});
 
 export type CreatePostInput = z.infer<typeof createPostSchema>;
 export type UpdatePostInput = z.infer<typeof updatePostSchema>;
+export type EditorialDecisionInput = z.infer<typeof editorialDecisionSchema>;
