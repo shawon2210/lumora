@@ -1,5 +1,3 @@
-import React from 'react';
-
 import { cn } from '../styles/cn';
 
 export interface EditorialStatusBadgeProps {
@@ -16,10 +14,7 @@ export interface EditorialStatusBadgeProps {
  * - PUBLISHED: emerald
  * - ARCHIVED: neutral
  */
-export function EditorialStatusBadge({
-  status,
-  className,
-}: EditorialStatusBadgeProps) {
+export function EditorialStatusBadge({ status, className }: EditorialStatusBadgeProps) {
   const variants: Record<string, string> = {
     DRAFT: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
     IN_REVIEW: 'bg-blue-500/10 text-blue-400 border-blue-500/20',

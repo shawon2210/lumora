@@ -22,8 +22,21 @@ enum Subscription {
 enum BlogPostStatus {
   DRAFT
   IN_REVIEW
+  REQUEST_CHANGES
   PUBLISHED
   ARCHIVED
+}
+
+enum EditorialDecision {
+  APPROVE
+  REQUEST_CHANGES
+  REJECT
+}
+
+enum AuditSeverity {
+  INFO
+  WARNING
+  ERROR
 }
 
 enum MediaType {
@@ -59,6 +72,8 @@ model User {
   folders             Folder[]
   notifications       Notification[]
   auditLogs           AuditLog[]
+  editorialReviews    EditorialReview[]
+  reviewedPosts       BlogPost[] @relation("PostReviewer")
   emailVerificationTokens EmailVerificationToken[]
 
   @@index([role])
@@ -112,17 +127,23 @@ model BlogPost {
   status      BlogPostStatus  @default(DRAFT)
   version     Int             @default(0)
   publishedAt DateTime?
+  reviewedAt  DateTime?
+  reviewReason String?
+  reviewedById String?
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
 
   author     User              @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  reviewedBy User?             @relation("PostReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   tags       BlogPostTag[]
   categories BlogPostCategory[]
+  reviews    EditorialReview[]
 
   @@index([authorId])
   @@index([status])
   @@index([slug])
   @@index([publishedAt])
+  @@index([reviewedById])
 }
 
 model BlogTag {
@@ -142,6 +163,25 @@ model BlogPostTag {
   tag      BlogTag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
 
   @@id([blogPostId, tagId])
+}
+
+model EditorialReview {
+  id        String           @id @default(cuid())
+  blogPostId String
+  reviewerId String
+  decision  EditorialDecision
+  reason    String?
+  fromStatus BlogPostStatus
+  toStatus   BlogPostStatus
+  createdAt DateTime         @default(now())
+
+  blogPost  BlogPost         @relation(fields: [blogPostId], references: [id], onDelete: Cascade)
+  reviewer  User             @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  @@index([blogPostId])
+  @@index([reviewerId])
+  @@index([decision])
+  @@index([createdAt])
 }
 
 model Category {
@@ -268,6 +308,7 @@ model AuditLog {
   action    String
   entity    String
   entityId  String?
+  severity  AuditSeverity @default(INFO)
   metadata  Json?
   ip        String?
   userAgent String?

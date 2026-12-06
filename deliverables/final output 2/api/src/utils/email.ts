@@ -7,11 +7,16 @@ interface EmailOptions {
   html: string;
 }
 
+function isEmailDisabled(): boolean {
+  const key = config.email.resendApiKey;
+  return !key || key === 'disabled';
+}
+
 // Mock email service for now - in production, use Resend API
 export async function sendEmail(options: EmailOptions): Promise<boolean> {
   const { resendApiKey, from } = config.email;
 
-  if (!resendApiKey) {
+  if (isEmailDisabled()) {
     // Development mode: log email instead of sending
     console.log(`[EMAIL] To: ${options.to}`);
     console.log(`[EMAIL] Subject: ${options.subject}`);
@@ -49,6 +54,10 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
 
 export function sendPasswordResetEmail(email: string, token: string): Promise<boolean> {
   const resetUrl = `${config.frontendUrl}/reset-password?token=${token}`;
+  if (isEmailDisabled()) {
+    // Development: surface the link directly so the flow is demoable without SMTP.
+    console.log(`[EMAIL] Password reset link for ${email}: ${resetUrl}`);
+  }
   return sendEmail({
     to: email,
     subject: 'Reset Your Password',
@@ -71,5 +80,73 @@ export function sendVerificationEmail(email: string, token: string): Promise<boo
       <p>Please verify your email address:</p>
       <a href="${verifyUrl}">Verify Email</a>
     `,
+  });
+}
+
+export interface EditorialEmailOptions {
+  to: string;
+  authorName?: string | null;
+  postTitle: string;
+  postUrl?: string;
+  reason?: string;
+}
+
+function escapeHtml(value: string): string {
+  const replacements: Record<string, string> = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  };
+  return value.replace(/[&<>"']/g, (char) => replacements[char] ?? char);
+}
+
+function editorialEmailBody(options: EditorialEmailOptions, message: string): string {
+  const authorName = escapeHtml(options.authorName || 'there');
+  const postTitle = escapeHtml(options.postTitle);
+  const postUrl = options.postUrl
+    ? `${escapeHtml(options.postUrl)}`
+    : `${escapeHtml(config.frontendUrl)}/blog`;
+  const reason = options.reason
+    ? `<p><strong>Reviewer note:</strong> ${escapeHtml(options.reason)}</p>`
+    : '';
+
+  return `
+    <h1>Hi ${authorName},</h1>
+    <p>${message}</p>
+    <p><strong>${postTitle}</strong></p>
+    ${reason}
+    <p><a href="${postUrl}">Open your post</a></p>
+  `;
+}
+
+export function notifyPostApproved(options: EditorialEmailOptions): Promise<boolean> {
+  return sendEmail({
+    to: options.to,
+    subject: `Your post "${options.postTitle}" was approved`,
+    html: editorialEmailBody(options, 'Your post has been approved and is now published.'),
+  });
+}
+
+export function notifyPostChangesRequested(options: EditorialEmailOptions): Promise<boolean> {
+  return sendEmail({
+    to: options.to,
+    subject: `Changes requested for "${options.postTitle}"`,
+    html: editorialEmailBody(
+      options,
+      'An editor has requested changes to your post before it can be published.',
+    ),
+  });
+}
+
+export function notifyPostRejected(options: EditorialEmailOptions): Promise<boolean> {
+  return sendEmail({
+    to: options.to,
+    subject: `Your post "${options.postTitle}" was not approved`,
+    html: editorialEmailBody(
+      options,
+      'An editor has reviewed your post and decided not to publish it. It has been archived.',
+    ),
   });
 }

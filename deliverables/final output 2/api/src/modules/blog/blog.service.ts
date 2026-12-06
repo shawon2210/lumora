@@ -1,4 +1,5 @@
 import type { BlogPostStatus } from '@prisma/client';
+import type { EditorialStatus } from '@lumora/shared';
 import { blogRepository } from './blog.repository';
 import { applyOptimisticDecision } from './editorial/pipeline';
 import { prismaEditorialStore } from './editorial/prisma-store';
@@ -12,7 +13,7 @@ interface CreatePostInput {
   excerpt?: string;
   content?: string;
   coverImage?: string;
-  status?: 'DRAFT' | 'PUBLISHED';
+  status?: EditorialStatus;
   tags?: string[];
 }
 
@@ -21,7 +22,7 @@ interface UpdatePostInput {
   excerpt?: string;
   content?: string;
   coverImage?: string;
-  status?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+  status?: EditorialStatus;
   tags?: string[];
 }
 
@@ -62,8 +63,11 @@ export class BlogService {
     };
   }
 
-  async getPost(slug: string) {
-    const post = await blogRepository.findPostBySlug(slug);
+  async getPost(identifier: string) {
+    // Accept either a slug (public URLs) or an id (editor deep links).
+    const post =
+      (await blogRepository.findPostBySlug(identifier)) ??
+      (await blogRepository.findPostById(identifier));
     if (!post) throw new NotFoundError('Blog post');
     return formatPost(post);
   }

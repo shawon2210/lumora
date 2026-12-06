@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { UserRole, EditorialDecision } from '@lumora/shared';
+import { UserRole, EditorialDecision, EditorialStatus } from '@lumora/shared';
 import { executeEditorialTransition } from './transition.service';
 import { sendSuccess } from '@/utils/response';
 
@@ -18,6 +18,8 @@ export async function submitForReview(
       user(req).id,
       user(req).role,
       EditorialDecision.APPROVE,
+      undefined,
+      EditorialStatus.IN_REVIEW,
     );
     sendSuccess(res, result);
   } catch (err) {
@@ -51,6 +53,8 @@ export async function publishPost(req: Request, res: Response, next: NextFunctio
       user(req).id,
       user(req).role,
       EditorialDecision.APPROVE,
+      undefined,
+      EditorialStatus.PUBLISHED,
     );
     sendSuccess(res, result);
   } catch (err) {
@@ -65,6 +69,8 @@ export async function archivePost(req: Request, res: Response, next: NextFunctio
       user(req).id,
       user(req).role,
       EditorialDecision.REJECT,
+      undefined,
+      EditorialStatus.ARCHIVED,
     );
     sendSuccess(res, result);
   } catch (err) {

@@ -1,3 +1,4 @@
+import '../scripts/env.mjs';
 import { prisma } from './index';
 
 async function main() {
@@ -6,11 +7,16 @@ async function main() {
   // Create admin user (password: Admin123!)
   const admin = await prisma.user.upsert({
     where: { email: 'admin@lumora.app' },
-    update: {},
+    update: {
+      password: '$2a$12$yn86b.EWwdyxkizLcysIU.aEkmzzZwcNEvguOQfFMVBh9t/fPREsK', // 'Admin123!'
+      role: 'ADMIN',
+      subscription: 'ENTERPRISE',
+      emailVerified: true,
+    },
     create: {
       email: 'admin@lumora.app',
       name: 'Admin User',
-      password: '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.qT.4TmGmFqO8i', // 'Admin123!'
+      password: '$2a$12$yn86b.EWwdyxkizLcysIU.aEkmzzZwcNEvguOQfFMVBh9t/fPREsK', // 'Admin123!'
       role: 'ADMIN',
       subscription: 'ENTERPRISE',
       emailVerified: true,
@@ -21,11 +27,16 @@ async function main() {
   // Create moderator user (password: Moderator123!)
   const moderator = await prisma.user.upsert({
     where: { email: 'moderator@lumora.app' },
-    update: {},
+    update: {
+      password: '$2a$12$AU/ROm8Vk5Q8YwNtSz642.PSHle2C/aMZiy.b6AddrRswhD1jCNHm', // 'Moderator123!'
+      role: 'MODERATOR',
+      subscription: 'PRO',
+      emailVerified: true,
+    },
     create: {
       email: 'moderator@lumora.app',
       name: 'Moderator User',
-      password: '$2a$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', // 'Moderator123!'
+      password: '$2a$12$AU/ROm8Vk5Q8YwNtSz642.PSHle2C/aMZiy.b6AddrRswhD1jCNHm', // 'Moderator123!'
       role: 'MODERATOR',
       subscription: 'PRO',
       emailVerified: true,
@@ -36,11 +47,16 @@ async function main() {
   // Create regular user (password: User123!)
   const user = await prisma.user.upsert({
     where: { email: 'user@lumora.app' },
-    update: {},
+    update: {
+      password: '$2a$12$pzXzYmsqj6/v7BcMVo5wTuUDI18E2GfOxzbxKScSrizXKNhpNKJnO', // 'User123!'
+      role: 'USER',
+      subscription: 'FREE',
+      emailVerified: true,
+    },
     create: {
       email: 'user@lumora.app',
       name: 'Regular User',
-      password: '$2a$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', // 'User123!'
+      password: '$2a$12$pzXzYmsqj6/v7BcMVo5wTuUDI18E2GfOxzbxKScSrizXKNhpNKJnO', // 'User123!'
       role: 'USER',
       subscription: 'FREE',
       emailVerified: true,
@@ -62,7 +78,7 @@ async function main() {
     console.log('Created tag:', tag.name);
   }
 
-  // Create sample blog posts
+  // Create sample blog posts covering every editorial workflow state
   const samplePosts = [
     {
       title: 'Welcome to Lumora',
@@ -80,6 +96,38 @@ async function main() {
       status: 'PUBLISHED' as const,
       authorId: user.id,
     },
+    {
+      title: 'Designing for Calm',
+      slug: 'designing-for-calm',
+      excerpt: 'How intentional interfaces reduce cognitive load',
+      content: '<p>A draft exploring calm, focused product design...</p>',
+      status: 'IN_REVIEW' as const,
+      authorId: user.id,
+      reviewedById: moderator.id,
+      reviewedAt: new Date(),
+    },
+    {
+      title: 'The Cost of Constant Connectivity',
+      slug: 'the-cost-of-constant-connectivity',
+      excerpt: 'What always-on culture does to deep work',
+      content: '<p>An essay on attention, boundaries, and sustainable focus...</p>',
+      status: 'REQUEST_CHANGES' as const,
+      authorId: user.id,
+      reviewedById: moderator.id,
+      reviewedAt: new Date(),
+      reviewReason: 'Please add supporting sources and tighten the introduction.',
+    },
+    {
+      title: 'Legacy Roadmap',
+      slug: 'legacy-roadmap',
+      excerpt: 'An archived snapshot of our original product roadmap',
+      content: '<p>This roadmap has been superseded and is kept for reference only.</p>',
+      status: 'ARCHIVED' as const,
+      authorId: admin.id,
+      reviewedById: admin.id,
+      reviewedAt: new Date(),
+      reviewReason: 'Superseded by the current public roadmap.',
+    },
   ];
 
   for (const post of samplePosts) {
@@ -88,9 +136,9 @@ async function main() {
       await prisma.blogPost.create({
         data: {
           ...post,
-          publishedAt: new Date(),
+          publishedAt: post.status === 'PUBLISHED' ? new Date() : null,
           tags: {
-            create: [{ tag: { connect: { slug: 'getting-started-guide' } } }],
+            create: [{ tag: { connect: { slug: 'development' } } }],
           },
         },
       });

@@ -1,11 +1,35 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Plus, Search, MoreHorizontal, Edit, Eye, Trash2, FileText, RefreshCw } from 'lucide-react';
-import { useBlogPosts, useDeletePost, useDebounce } from '@/hooks';
+import {
+  Plus,
+  Search,
+  MoreHorizontal,
+  Edit,
+  Eye,
+  Trash2,
+  FileText,
+  RefreshCw,
+  Send,
+  Gavel,
+  CheckCircle2,
+  Archive,
+  AlertCircle,
+} from 'lucide-react';
+import {
+  useBlogPosts,
+  useDeletePost,
+  useDebounce,
+  useSubmitForReview,
+  useEditorialDecision,
+  usePublishPost,
+  useArchivePost,
+} from '@/hooks';
 import {
   Card,
   Button,
+  EditorialStatusBadge,
+  EditorialDecisionDialog,
   Skeleton,
   Dialog,
   DialogContent,
@@ -20,14 +44,33 @@ import {
   DropdownMenuTrigger,
 } from '@lumora/ui';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { useAuthStore } from '@/store/auth-store';
 import type { BlogPost } from '@lumora/shared';
 
-const T = ['All', 'Published', 'Drafts', 'Archived'] as const;
-const B: Record<string, string> = {
-  PUBLISHED: 'bg-emerald-500/10 text-emerald-400',
-  DRAFT: 'bg-amber-500/10 text-amber-400',
-  ARCHIVED: 'bg-neutral-500/10 text-neutral-400',
-};
+const TABS = [
+  { label: 'All', status: undefined },
+  { label: 'Published', status: 'PUBLISHED' },
+  { label: 'Drafts', status: 'DRAFT' },
+  { label: 'In Review', status: 'IN_REVIEW' },
+  { label: 'Changes Requested', status: 'REQUEST_CHANGES' },
+  { label: 'Archived', status: 'ARCHIVED' },
+] as const;
+
+type Decision = 'APPROVE' | 'REQUEST_CHANGES' | 'REJECT';
+
+const DECISION_ACTIONS: Array<{
+  decision: Decision;
+  label: string;
+  description: string;
+}> = [
+  { decision: 'APPROVE', label: 'Approve & Publish', description: 'Publish the post.' },
+  {
+    decision: 'REQUEST_CHANGES',
+    label: 'Request Changes',
+    description: 'Send it back to the author.',
+  },
+  { decision: 'REJECT', label: 'Reject & Archive', description: 'Archive the post.' },
+];
 
 function BlogContent() {
   const nav = useNavigate();
@@ -35,7 +78,11 @@ function BlogContent() {
   const [q, setQ] = useState('');
   const [pg, setPg] = useState(1);
   const [del, setDel] = useState<BlogPost | null>(null);
-  const status = tab === 'All' ? undefined : tab.toUpperCase();
+  const [decisionPost, setDecisionPost] = useState<BlogPost | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const user = useAuthStore((s) => s.user);
+  const canReview = user?.role === 'MODERATOR' || user?.role === 'ADMIN';
+  const status = TABS.find((t) => t.label === tab)?.status;
   const { data, isLoading, error, refetch } = useBlogPosts({
     page: pg,
     limit: 10,
@@ -43,8 +90,43 @@ function BlogContent() {
     search: useDebounce(q, 400) || undefined,
   });
   const delM = useDeletePost();
+  const submitM = useSubmitForReview();
+  const decisionM = useEditorialDecision();
+  const publishM = usePublishPost();
+  const archiveM = useArchivePost();
   const p = data?.posts || [];
   const m = data?.meta;
+
+  const runAction = async (action: () => Promise<unknown>) => {
+    setActionError(null);
+    try {
+      await action();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Something went wrong');
+    }
+  };
+
+  const availableActions = (post: BlogPost) => {
+    if (post.status !== 'IN_REVIEW' || !canReview) return [];
+    return DECISION_ACTIONS;
+  };
+
+  const handleSubmitForReview = (post: BlogPost) =>
+    runAction(() => submitM.mutateAsync({ id: post.id }));
+
+  const handleEditorialDecision = (decision: Decision, reason?: string) => {
+    if (!decisionPost) return Promise.resolve();
+    return runAction(async () => {
+      await decisionM.mutateAsync({ id: decisionPost.id, decision, reason });
+      setDecisionPost(null);
+    });
+  };
+
+  const handlePublishPost = (post: BlogPost) =>
+    runAction(() => publishM.mutateAsync({ id: post.id }));
+
+  const handleArchivePost = (post: BlogPost) =>
+    runAction(() => archiveM.mutateAsync({ id: post.id }));
 
   if (error)
     return (
@@ -85,18 +167,27 @@ function BlogContent() {
           New Post
         </Button>
       </div>
+      {actionError && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          {actionError}
+        </div>
+      )}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="bg-surface-secondary flex gap-1 rounded-xl p-1">
-          {T.map((t) => (
+        <div className="bg-surface-secondary flex gap-1 overflow-x-auto rounded-xl p-1">
+          {TABS.map(({ label }) => (
             <button
-              key={t}
+              key={label}
               onClick={() => {
-                setTab(t);
+                setTab(label);
                 setPg(1);
               }}
-              className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-all ${tab === t ? 'bg-surface-primary text-text-primary shadow-xs' : 'text-text-secondary hover:text-text-primary'}`}
+              className={`whitespace-nowrap rounded-lg px-4 py-1.5 text-sm font-medium transition-all ${tab === label ? 'bg-surface-primary text-text-primary shadow-xs' : 'text-text-secondary hover:text-text-primary'}`}
             >
-              {t}
+              {label}
             </button>
           ))}
         </div>
@@ -159,6 +250,29 @@ function BlogContent() {
                           <Eye className="mr-2 h-4 w-4" />
                           View
                         </DropdownMenuItem>
+                        {(post.status === 'DRAFT' || post.status === 'REQUEST_CHANGES') &&
+                          (post.author?.id === user?.id || canReview) && (
+                            <DropdownMenuItem onClick={() => void handleSubmitForReview(post)}>
+                              <Send className="mr-2 h-4 w-4" />
+                              Submit for review
+                            </DropdownMenuItem>
+                          )}
+                        {post.status === 'IN_REVIEW' && canReview && (
+                          <>
+                            <DropdownMenuItem onClick={() => setDecisionPost(post)}>
+                              <Gavel className="mr-2 h-4 w-4" />
+                              Review
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => void handlePublishPost(post)}>
+                              <CheckCircle2 className="mr-2 h-4 w-4" />
+                              Publish
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => void handleArchivePost(post)}>
+                              <Archive className="mr-2 h-4 w-4" />
+                              Archive
+                            </DropdownMenuItem>
+                          </>
+                        )}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem className="text-error" onClick={() => setDel(post)}>
                           <Trash2 className="mr-2 h-4 w-4" />
@@ -170,11 +284,7 @@ function BlogContent() {
                 </div>
                 <div className="p-4">
                   <div className="flex items-center gap-2">
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${B[post.status] || ''}`}
-                    >
-                      {post.status.charAt(0) + post.status.slice(1).toLowerCase()}
-                    </span>
+                    <EditorialStatusBadge status={post.status} />
                     {post.tags?.slice(0, 2).map((t) => (
                       <span
                         key={t}
@@ -253,6 +363,17 @@ function BlogContent() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <EditorialDecisionDialog
+        open={!!decisionPost}
+        onOpenChange={(open) => {
+          if (!open) setDecisionPost(null);
+        }}
+        postTitle={decisionPost?.title ?? ''}
+        currentStatus={decisionPost?.status ?? ''}
+        isPending={decisionM.isPending}
+        availableActions={decisionPost ? availableActions(decisionPost) : []}
+        onDecision={handleEditorialDecision}
+      />
     </motion.div>
   );
 }

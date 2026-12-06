@@ -2,6 +2,7 @@ import 'dotenv/config';
 import app from '@/app';
 import { config } from '@/config/env';
 import { logger } from '@/utils/logger';
+import { verifyAccessToken } from '@/utils/jwt';
 import { prisma } from '@lumora/database';
 import { createServer } from 'node:http';
 import type { Server as HttpServer } from 'node:http';
@@ -43,7 +44,6 @@ async function main() {
       const token = socket.handshake?.auth?.token;
       if (!token) return next(new Error('Authentication required'));
       try {
-        const { verifyAccessToken } = require('@/utils/jwt');
         const payload = verifyAccessToken(token);
         socket.userId = payload.sub;
         next();

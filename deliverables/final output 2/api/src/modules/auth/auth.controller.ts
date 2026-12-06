@@ -19,7 +19,16 @@ export const authController = {
         ...COOKIE_OPTIONS,
         maxAge: config.session.rememberMeDays * 24 * 60 * 60 * 1000,
       });
-      sendSuccess(res, { accessToken: result.accessToken, user: result.user }, undefined, 201);
+      sendSuccess(
+        res,
+        {
+          accessToken: result.accessToken,
+          refreshToken: result.refreshToken,
+          user: result.user,
+        },
+        undefined,
+        201,
+      );
     } catch (err) {
       next(err);
     }
@@ -36,7 +45,11 @@ export const authController = {
         ...COOKIE_OPTIONS,
         maxAge,
       });
-      sendSuccess(res, { accessToken: result.accessToken, user: result.user });
+      sendSuccess(res, {
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        user: result.user,
+      });
     } catch (err) {
       next(err);
     }
@@ -65,7 +78,11 @@ export const authController = {
       }
       const result = await authService.refresh(refreshToken);
       res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, COOKIE_OPTIONS);
-      sendSuccess(res, { accessToken: result.accessToken, user: result.user });
+      sendSuccess(res, {
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        user: result.user,
+      });
     } catch (err) {
       next(err);
     }

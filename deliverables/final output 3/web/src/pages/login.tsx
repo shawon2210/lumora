@@ -12,6 +12,7 @@ import { Button } from '@lumora/ui';
 export default function LoginPage() {
   const navigate = useNavigate();
   const setTokens = useAuthStore((s) => s.setTokens);
+  const setUser = useAuthStore((s) => s.setUser);
   const setRememberMe = useAuthStore((s) => s.setRememberMe);
   const rememberMe = useAuthStore((s) => s.rememberMe);
   const loginMutation = useLogin();
@@ -32,8 +33,9 @@ export default function LoginPage() {
     try {
       const response = await loginMutation.mutateAsync(data);
       setTokens(response.accessToken, response.refreshToken);
+      setUser(response.user);
       navigate('/dashboard');
-    } catch (err: any) {
+    } catch {
       // error is surfaced via mutation state
     }
   };

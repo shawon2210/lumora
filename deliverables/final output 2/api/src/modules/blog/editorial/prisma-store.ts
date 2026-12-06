@@ -3,7 +3,7 @@ import { blogRepository } from '../blog.repository';
 import type { EditorialSnapshot, EditorialStatus, EditorialStore } from './types';
 
 function asEditorialStatus(status: BlogPostStatus): EditorialStatus {
-  return status;
+  return status as EditorialStatus;
 }
 
 export const prismaEditorialStore: EditorialStore = {

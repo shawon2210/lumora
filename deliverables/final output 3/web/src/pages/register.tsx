@@ -24,6 +24,7 @@ type RegisterFormInput = z.infer<typeof registerFormSchema>;
 export default function RegisterPage() {
   const navigate = useNavigate();
   const setTokens = useAuthStore((s) => s.setTokens);
+  const setUser = useAuthStore((s) => s.setUser);
   const registerMutation = useRegister();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -47,8 +48,9 @@ export default function RegisterPage() {
         password: data.password,
       });
       setTokens(response.accessToken, response.refreshToken);
+      setUser(response.user);
       navigate('/dashboard');
-    } catch (err: any) {
+    } catch {
       // error is surfaced via mutation state
     }
   };
