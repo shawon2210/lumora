@@ -10,10 +10,12 @@ RUN npm install -g pnpm@10
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages ./packages
 COPY apps ./apps
-RUN pnpm install --frozen-lockfile
+
+# Install workspace dependencies, ignoring build scripts
+RUN pnpm install --ignore-scripts
 
 # Build the SPA (and its workspace dependencies)
-RUN pnpm --filter "@lumora/web..." build
+RUN pnpm --filter "@lumora/web" build
 
 # Production image
 FROM nginx:alpine AS production

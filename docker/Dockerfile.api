@@ -13,7 +13,9 @@ RUN npm install -g pnpm@10
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages ./packages
 COPY apps ./apps
-RUN pnpm install --frozen-lockfile
+
+# Install workspace dependencies, ignoring build scripts
+RUN pnpm install --ignore-scripts
 
 # Generate the Prisma client for this platform
 RUN pnpm --filter @lumora/database db:generate

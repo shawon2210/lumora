@@ -21,6 +21,13 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    // Local dev tooling scripts are CommonJS; require() is expected there.
+    files: ['.tools/**/*.js'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
+  {
     languageOptions: {
       globals: {
         ...globals.node,
