@@ -1,5 +1,6 @@
 import { prisma } from '@lumora/database';
 import { getRedis } from '@/config/redis';
+import { config } from '@/config/env';
 import {
   EditorialStatus,
   EditorialDecision,
@@ -9,6 +10,12 @@ import {
 import type { EditorialTransition } from '@lumora/shared';
 import { NotFoundError, ForbiddenError, ConflictError } from '@/utils/errors';
 import { logger } from '@/utils/logger';
+import {
+  notifyPostApproved,
+  notifyPostChangesRequested,
+  notifyPostRejected,
+  type EditorialEmailOptions,
+} from '@/utils/email';
 
 const EDITORIAL_CACHE_PREFIX = 'lumora:post:';
 
@@ -65,6 +72,8 @@ export async function executeEditorialTransition(
   reason?: string,
   targetStatus?: EditorialStatus,
 ): Promise<TransitionResult> {
+  let notification: EditorialEmailOptions | undefined;
+
   const result = await prisma.$transaction(async (tx) => {
     const post = await tx.blogPost.findUnique({
       where: { id: postId },
@@ -74,7 +83,9 @@ export async function executeEditorialTransition(
         version: true,
         authorId: true,
         title: true,
+        slug: true,
         publishedAt: true,
+        author: { select: { email: true, name: true } },
       },
     });
 
@@ -162,6 +173,16 @@ export async function executeEditorialTransition(
       },
     });
 
+    if (post.author?.email) {
+      notification = {
+        to: post.author.email,
+        authorName: post.author.name,
+        postTitle: post.title,
+        postUrl: `${config.frontendUrl}/blog/${post.slug}`,
+        reason,
+      };
+    }
+
     return {
       postId,
       fromStatus,
@@ -172,6 +193,25 @@ export async function executeEditorialTransition(
   });
 
   await invalidatePostCache(postId);
+
+  if (notification) {
+    const notify =
+      result.toStatus === EditorialStatus.PUBLISHED
+        ? notifyPostApproved
+        : result.toStatus === EditorialStatus.REQUEST_CHANGES
+          ? notifyPostChangesRequested
+          : result.toStatus === EditorialStatus.ARCHIVED
+            ? notifyPostRejected
+            : undefined;
+
+    if (notify) {
+      // Notifications are best-effort and must never roll back a committed transition.
+      void notify(notification).catch((err) => {
+        logger.warn('Failed to send editorial notification email', err);
+      });
+    }
+  }
+
   return result;
 }
 

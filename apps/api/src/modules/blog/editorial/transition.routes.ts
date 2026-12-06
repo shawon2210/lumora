@@ -8,7 +8,6 @@ import {
 import { authenticate } from '@/middleware/auth';
 import { requireRole } from '@/middleware/rbac';
 import { validate } from '@/middleware/validate';
-import { auditLog } from '@/middleware/audit';
 import {
   editorialDecisionSchema,
   submitForReviewSchema,
@@ -44,7 +43,6 @@ router.post(
   '/posts/:id/submit-for-review',
   authenticate,
   validate({ params: submitForReviewSchema }),
-  auditLog('SUBMIT_FOR_REVIEW', 'BlogPost'),
   submitForReview,
 );
 
@@ -87,7 +85,6 @@ router.post(
   authenticate,
   requireRole('MODERATOR'),
   validate({ body: editorialDecisionSchema, params: paramsSchema }),
-  auditLog('EDITORIAL_DECISION', 'BlogPost'),
   decideReview,
 );
 
@@ -115,7 +112,6 @@ router.post(
   authenticate,
   requireRole('MODERATOR'),
   validate({ params: publishPostSchema }),
-  auditLog('PUBLISH', 'BlogPost'),
   publishPost,
 );
 
@@ -143,7 +139,6 @@ router.post(
   authenticate,
   requireRole('MODERATOR'),
   validate({ params: archivePostSchema }),
-  auditLog('ARCHIVE', 'BlogPost'),
   archivePost,
 );
 

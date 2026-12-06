@@ -37,7 +37,7 @@ const router = Router();
  *         name: status
  *         schema:
  *           type: string
- *           enum: [DRAFT, PUBLISHED, ARCHIVED]
+ *           enum: [DRAFT, IN_REVIEW, REQUEST_CHANGES, PUBLISHED, ARCHIVED]
  *         description: Filter by status
  *       - in: query
  *         name: search
@@ -130,7 +130,7 @@ router.get('/posts/:slug', getPost);
  *                   type: string
  *               status:
  *                 type: string
- *                 enum: [DRAFT, PUBLISHED]
+ *                 enum: [DRAFT, IN_REVIEW, PUBLISHED, ARCHIVED]
  *                 default: DRAFT
  *     responses:
  *       201:
@@ -190,7 +190,7 @@ router.post(
  *                   type: string
  *               status:
  *                 type: string
- *                 enum: [DRAFT, PUBLISHED, ARCHIVED]
+ *                 enum: [DRAFT, IN_REVIEW, REQUEST_CHANGES, PUBLISHED, ARCHIVED]
  *     responses:
  *       200:
  *         description: Blog post updated

@@ -78,7 +78,7 @@ async function main() {
     console.log('Created tag:', tag.name);
   }
 
-  // Create sample blog posts
+  // Create sample blog posts covering every editorial workflow state
   const samplePosts = [
     {
       title: 'Welcome to Lumora',
@@ -96,6 +96,38 @@ async function main() {
       status: 'PUBLISHED' as const,
       authorId: user.id,
     },
+    {
+      title: 'Designing for Calm',
+      slug: 'designing-for-calm',
+      excerpt: 'How intentional interfaces reduce cognitive load',
+      content: '<p>A draft exploring calm, focused product design...</p>',
+      status: 'IN_REVIEW' as const,
+      authorId: user.id,
+      reviewedById: moderator.id,
+      reviewedAt: new Date(),
+    },
+    {
+      title: 'The Cost of Constant Connectivity',
+      slug: 'the-cost-of-constant-connectivity',
+      excerpt: 'What always-on culture does to deep work',
+      content: '<p>An essay on attention, boundaries, and sustainable focus...</p>',
+      status: 'REQUEST_CHANGES' as const,
+      authorId: user.id,
+      reviewedById: moderator.id,
+      reviewedAt: new Date(),
+      reviewReason: 'Please add supporting sources and tighten the introduction.',
+    },
+    {
+      title: 'Legacy Roadmap',
+      slug: 'legacy-roadmap',
+      excerpt: 'An archived snapshot of our original product roadmap',
+      content: '<p>This roadmap has been superseded and is kept for reference only.</p>',
+      status: 'ARCHIVED' as const,
+      authorId: admin.id,
+      reviewedById: admin.id,
+      reviewedAt: new Date(),
+      reviewReason: 'Superseded by the current public roadmap.',
+    },
   ];
 
   for (const post of samplePosts) {
@@ -104,7 +136,7 @@ async function main() {
       await prisma.blogPost.create({
         data: {
           ...post,
-          publishedAt: new Date(),
+          publishedAt: post.status === 'PUBLISHED' ? new Date() : null,
           tags: {
             create: [{ tag: { connect: { slug: 'development' } } }],
           },

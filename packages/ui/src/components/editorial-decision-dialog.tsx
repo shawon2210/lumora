@@ -93,21 +93,20 @@ export function EditorialDecisionDialog({
               </button>
             );
           })}
-          {availableActions.some((a) => a.decision === 'REQUEST_CHANGES') && (
-            <div className="border-t pt-3">
-              <label className="block text-xs font-medium text-foreground mb-2">
-                Reason (optional)
-              </label>
-              <textarea
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                rows={3}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:opacity-50"
-                disabled={isPending}
-                placeholder="Why are you requesting changes?"
-              />
-            </div>
-          )}
+          <div className="border-t pt-3">
+            <label className="block text-xs font-medium text-foreground mb-2">
+              Reason (optional)
+            </label>
+            <textarea
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              rows={3}
+              maxLength={1000}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:opacity-50"
+              disabled={isPending}
+              placeholder="Add a note for the author (optional)"
+            />
+          </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
