@@ -8,6 +8,7 @@ import {
   decisionToStatus,
   EDITORIAL_TRANSITIONS,
 } from '@lumora/shared';
+import type { EditorialTransition } from '@lumora/shared';
 import { NotFoundError, ForbiddenError, ConflictError } from '@/utils/errors';
 import { logger } from '@/utils/logger';
 
@@ -31,15 +32,22 @@ function toPrismaDecision(decision: EditorialDecision): 'APPROVE' | 'REQUEST_CHA
   return decision as 'APPROVE' | 'REQUEST_CHANGES' | 'REJECT';
 }
 
-function toPrismaStatus(status: EditorialStatus): 'DRAFT' | 'IN_REVIEW' | 'PUBLISHED' | 'ARCHIVED' {
-  return status as 'DRAFT' | 'IN_REVIEW' | 'PUBLISHED' | 'ARCHIVED';
+function toPrismaStatus(
+  status: EditorialStatus,
+): 'DRAFT' | 'IN_REVIEW' | 'REQUEST_CHANGES' | 'PUBLISHED' | 'ARCHIVED' {
+  return status as 'DRAFT' | 'IN_REVIEW' | 'REQUEST_CHANGES' | 'PUBLISHED' | 'ARCHIVED';
 }
 
 function toPrismaSeverity(action: EditorialDecision): 'INFO' | 'WARNING' | 'ERROR' {
   switch (action) {
-    case 'APPROVE': retimport { logger } from '@/utils/logger';
-
-const EDITORIAL_CACHEase 'REJECT': return 'ERROR';
+    case EditorialDecision.APPROVE:
+      return 'INFO';
+    case EditorialDecision.REQUEST_CHANGES:
+      return 'WARNING';
+    case EditorialDecision.REJECT:
+      return 'ERROR';
+    default:
+      return 'INFO';
   }
 }
 
@@ -55,11 +63,12 @@ export async function executeEditorialTransition(
   postId: string,
   userId: string,
   role: UserRole,
-  decision: EditorialDecision  } catch {
-    // Redis is optional; never fail> {
+  decision: EditorialDecision,
+  reason?: string,
+): Promise<TransitionResult> {
   const toStatus = decisionToStatus(decision);
 
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const post = await tx.blogPost.findUnique({
       where: { id: postId },
       select: {
@@ -93,20 +102,20 @@ export async function executeEditorialTransition(
         status: fromStatus,
       },
       data: {
-        status: toPrismaStatus(toStat  decision: Editsion: { increment: 1 },
+        status: toPrismaStatus(toStatus),
+        version: { increment: 1 },
         ...(toPrismaStatus(toStatus) === 'PUBLISHED' && !post.publishedAt
           ? { publishedAt: new Date() }
           : {}),
-        ...(toPrismaStatus(toStatus) !== 'PUBLISHED'
-          ? { publishedAt: null }
-          : {}),
+        ...(toPrismaStatus(toStatus) !== 'PUBLISHED' ? { publishedAt: null } : {}),
         reviewedAt: new Date(),
-        reviewedBy    userId,
+        reviewedById: userId,
         reviewReason: reason ?? null,
       },
     });
 
-    if (updated.count !== 1    });   throw new ConflictError(
+    if (updated.count !== 1) {
+      throw new ConflictError(
         'Post was modified concurrently. Please refresh and try again.',
       );
     }
@@ -117,27 +126,26 @@ export async function executeEditorialTransition(
         reviewerId: userId,
         decision: toPrismaDecision(decision),
         reason: reason ?? null,
-        fromStatus: toPrismaStatus(f
-   tatus),
+        fromStatus: toPrismaStatus(fromStatus),
         toStatus: toPrismaStatus(toStatus),
       },
     });
 
     await tx.auditLog.create({
-      data:        version: e
+      data: {
+        userId,
         action: `EDITORIAL_${decision}`,
         entity: 'BlogPost',
         entityId: postId,
         severity: toPrismaSeverity(decision),
         metadata: {
-            ? { publishedAt: new Date() }
-          : {}),   fromStatus,
+          fromStatus,
           toStatus,
           decision,
-          reason,
+          reason: reason ?? null,
           version: expectedVersion + 1,
           authorId: post.authorId,
-        } as any,
+        },
         ip: null,
         userAgent: null,
       },
@@ -146,20 +154,19 @@ export async function executeEditorialTransition(
     return {
       postId,
       fromStatus,
-      t    });,
+      toStatus,
       decision,
       version: expectedVersion + 1,
     };
-  }).then(async (result) => {
-    await invalidatePostCache(postId);
-    return result;
   });
+
+  await invalidatePostCache(postId);
+  return result;
 }
 
 export function availableTransitions(
   fromStatus: EditorialStatus,
   role: UserRole,
-): EditorialTransition[]         reason: reason ?? null,
-        from (t) => t.from === fromStatus && t.roles.includes(role),
-  );
+): EditorialTransition[] {
+  return EDITORIAL_TRANSITIONS.filter((t) => t.from === fromStatus && t.roles.includes(role));
 }

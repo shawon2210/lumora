@@ -160,7 +160,7 @@ const mockPost = {
 
 function buildMockTx(overrides: Record<string, unknown> = {}) {
   const updatedPost = { ...mockPost, ...(overrides.post as object | undefined) };
-  const tx: Record<string, unknown> = {
+  const tx: any = {
     blogPost: {
       findUnique: vi.fn().mockResolvedValue(updatedPost),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),

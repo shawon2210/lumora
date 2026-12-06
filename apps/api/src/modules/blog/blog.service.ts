@@ -1,4 +1,5 @@
 import type { BlogPostStatus } from '@prisma/client';
+import type { EditorialStatus } from '@lumora/shared';
 import { blogRepository } from './blog.repository';
 import { applyOptimisticDecision } from './editorial/pipeline';
 import { prismaEditorialStore } from './editorial/prisma-store';
@@ -12,7 +13,7 @@ interface CreatePostInput {
   excerpt?: string;
   content?: string;
   coverImage?: string;
-  status?: 'DRAFT' | 'PUBLISHED';
+  status?: EditorialStatus;
   tags?: string[];
 }
 
@@ -21,7 +22,7 @@ interface UpdatePostInput {
   excerpt?: string;
   content?: string;
   coverImage?: string;
-  status?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+  status?: EditorialStatus;
   tags?: string[];
 }
 

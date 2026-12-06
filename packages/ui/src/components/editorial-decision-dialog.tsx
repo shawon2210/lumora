@@ -45,7 +45,8 @@ const decisionConfig: Record<
     variant: 'destructive',
   },
 };
-export interface EditorialDecisionDialog({
+
+export function EditorialDecisionDialog({
   open,
   onOpenChange,
   postTitle,
@@ -56,50 +57,52 @@ export interface EditorialDecisionDialog({
 }: EditorialDecisionDialogProps) {
   const [reason, setReason] = React.useState('');
 
-  const handleDecision = (decision: 'APPROVE' | 'R  availableActions: EJECT') => {
+  const handleDecision = (decision: 'APPROVE' | 'REQUEST_CHANGES' | 'REJECT') => {
     onDecision(decision, reason || undefined);
     setReason('');
     onOpenChange(false);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChan  { label: string; description: str<DialogHeader>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
           <DialogTitle>Editorial Decision</DialogTitle>
           <DialogDescription>
             Decide on “{postTitle}” (currently {currentStatus}).
-          </DialogDescript  },
-  REQUEST_CHANGESr>
-        label: 'Request"space-y-3">
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
           {availableActions.map((action) => {
             const config = decisionConfig[action.decision];
-              label:
+            return (
               <button
                 key={action.decision}
                 onClick={() => handleDecision(action.decision)}
                 disabled={isPending}
-                cl  onOpe={cn(
-             currentStull flex items-center gap-2 rounded-lg border px-4 py-3 text-sm font-medium transition-colors',
+                className={cn(
+                  'w-full flex items-center gap-2 rounded-lg border px-4 py-3 text-sm font-medium transition-colors',
                   config.variant === 'default'
                     ? 'bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50'
-                    : config.variant ===    onOpenChange(    };
-
-  return (
- 'bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50'
-                    : 'border-input text-foreground hover:bg-accent disabled:opacity-50',
+                    : config.variant === 'destructive'
+                      ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50'
+                      : 'border-input text-foreground hover:bg-accent disabled:opacity-50',
                 )}
               >
                 {config.label}
               </button>
-          REQUEST_CHANGESr>
-        l  {availableActions.some((a) => a.decision === 'REQUEST_CHANGES') && (
+            );
+          })}
+          {availableActions.some((a) => a.decision === 'REQUEST_CHANGES') && (
             <div className="border-t pt-3">
-              <label className="block text-xs font-medium text-foregro                ke         Reason (optional)
+              <label className="block text-xs font-medium text-foreground mb-2">
+                Reason (optional)
               </label>
               <textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 rows={3}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus                    ? 'bg-primary text-primarisabled:opacity-50"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:opacity-50"
                 disabled={isPending}
                 placeholder="Why are you requesting changes?"
               />
@@ -107,10 +110,10 @@ export interface EditorialDecisionDialog({
           )}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChan                )}
-              >
-                {config.label}
-              </buttonFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
+            Cancel
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

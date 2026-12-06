@@ -16,6 +16,20 @@ export enum ThemeMode {
   SYSTEM = 'system',
 }
 
+export enum EditorialStatus {
+  DRAFT = 'DRAFT',
+  IN_REVIEW = 'IN_REVIEW',
+  REQUEST_CHANGES = 'REQUEST_CHANGES',
+  PUBLISHED = 'PUBLISHED',
+  ARCHIVED = 'ARCHIVED',
+}
+
+export enum EditorialDecision {
+  APPROVE = 'APPROVE',
+  REQUEST_CHANGES = 'REQUEST_CHANGES',
+  REJECT = 'REJECT',
+}
+
 export enum ContentStatus {
   DRAFT = 'DRAFT',
   IN_REVIEW = 'IN_REVIEW',
@@ -35,4 +49,10 @@ export enum MediaType {
   VIDEO = 'VIDEO',
   AUDIO = 'AUDIO',
   DOCUMENT = 'DOCUMENT',
+}
+
+export enum AuditSeverity {
+  INFO = 'INFO',
+  WARNING = 'WARNING',
+  ERROR = 'ERROR',
 }

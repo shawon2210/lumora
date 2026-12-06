@@ -121,3 +121,24 @@ Required in `.env`:
 ## License
 
 MIT
+
+
+
+git status
+git checkout -b fix/editorial-approval-concurrency
+docker compose up -d postgres redis
+docker compose ps
+
+# Create the test directory/file if not present
+mkdir -p apps/api/src/modules/posts/__tests__
+touch apps/api/src/modules/posts/__tests__/approval-concurrency.spec.ts
+
+# Run the baseline concurrency test once (no watch mode)
+npx vitest run apps/api/src/modules/posts/__tests__/approval-concurrency.spec.ts
+
+# Optional: inspect active PostgreSQL locks/queries during contention
+docker compose exec postgres psql -U postgres -d lumora -c "SELECT pid, locktype, mode, granted, query FROM pg_locks JOIN pg_stat_activity USING (pid) WHERE datname = 'lumora';"
+
+# Apply Prisma schema updates for version column and audit log
+npx prisma migrate dev --name add_editorial_version_and_audit_log
+npx prisma generate
