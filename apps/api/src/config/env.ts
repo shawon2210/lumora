@@ -1,14 +1,31 @@
 import 'dotenv/config';
 
+// Docker's `env_file` (and `--env-file`) preserves surrounding quotes, unlike
+// dotenv. Strip them so values such as `"15m"` remain valid for jsonwebtoken.
+function stripQuotes(value: string): string {
+  const trimmed = value.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1);
+  }
+  return trimmed;
+}
+
 function env(key: string, fallback?: string): string {
-  const value = process.env[key] ?? fallback;
+  const raw = process.env[key] ?? fallback;
+  const value = raw === undefined ? undefined : stripQuotes(raw);
   if (!value) throw new Error(`Missing required environment variable: ${key}`);
   return value;
 }
 
 function envInt(key: string, fallback?: number): number {
   const raw = process.env[key];
-  if (raw) return parseInt(raw, 10);
+  if (raw !== undefined) {
+    const value = stripQuotes(raw);
+    if (value !== '') return parseInt(value, 10);
+  }
   if (fallback !== undefined) return fallback;
   throw new Error(`Missing required environment variable: ${key}`);
 }

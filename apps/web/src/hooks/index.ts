@@ -29,6 +29,12 @@ export {
   useMarkNotificationRead,
   useMarkAllNotificationsRead,
 } from './use-notification-query';
+export {
+  useSubmitForReview,
+  useEditorialDecision,
+  usePublishPost,
+  useArchivePost,
+} from './use-editorial';
 export { useMedia, useDeleteMedia } from './use-media-query';
 export { useMediaUpload } from './use-media-upload';
 export { useGlobalSearch } from './use-search';

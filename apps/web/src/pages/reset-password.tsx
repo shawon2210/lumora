@@ -37,7 +37,7 @@ export default function ResetPasswordPage() {
     try {
       await resetPasswordMutation.mutateAsync({ token, password: data.password });
       setSubmitted(true);
-    } catch (err: any) {
+    } catch {
       // error is surfaced via mutation state
     }
   };

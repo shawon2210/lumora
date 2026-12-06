@@ -6,17 +6,14 @@ WORKDIR /app
 # Install pnpm
 RUN npm install -g pnpm@10
 
-# Install dependencies
+# Install all workspace dependencies (requires the full workspace manifests)
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY packages/shared/package.json ./packages/shared/
-COPY packages/validators/package.json ./packages/validators/
-COPY packages/ui/package.json ./packages/ui/
-COPY apps/web/package.json ./apps/web/
+COPY packages ./packages
+COPY apps ./apps
 RUN pnpm install --frozen-lockfile
 
-# Build
-COPY . .
-RUN pnpm build
+# Build the SPA (and its workspace dependencies)
+RUN pnpm --filter "@lumora/web..." build
 
 # Production image
 FROM nginx:alpine AS production

@@ -63,8 +63,11 @@ export class BlogService {
     };
   }
 
-  async getPost(slug: string) {
-    const post = await blogRepository.findPostBySlug(slug);
+  async getPost(identifier: string) {
+    // Accept either a slug (public URLs) or an id (editor deep links).
+    const post =
+      (await blogRepository.findPostBySlug(identifier)) ??
+      (await blogRepository.findPostById(identifier));
     if (!post) throw new NotFoundError('Blog post');
     return formatPost(post);
   }

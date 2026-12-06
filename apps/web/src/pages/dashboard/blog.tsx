@@ -1,11 +1,30 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Plus, Search, MoreHorizontal, Edit, Eye, Trash2, FileText, RefreshCw } from 'lucide-react';
-import { useBlogPosts, useDeletePost, useDebounce } from '@/hooks';
+import {
+  Plus,
+  Search,
+  MoreHorizontal,
+  Edit,
+  Eye,
+  Trash2,
+  FileText,
+  RefreshCw,
+  Send,
+  Gavel,
+} from 'lucide-react';
+import {
+  useBlogPosts,
+  useDeletePost,
+  useDebounce,
+  useSubmitForReview,
+  useEditorialDecision,
+} from '@/hooks';
 import {
   Card,
   Button,
+  EditorialStatusBadge,
+  EditorialDecisionDialog,
   Skeleton,
   Dialog,
   DialogContent,
@@ -20,14 +39,26 @@ import {
   DropdownMenuTrigger,
 } from '@lumora/ui';
 import { ErrorBoundary } from '@/components/error-boundary';
+import { useAuthStore } from '@/store/auth-store';
 import type { BlogPost } from '@lumora/shared';
 
 const T = ['All', 'Published', 'Drafts', 'Archived'] as const;
-const B: Record<string, string> = {
-  PUBLISHED: 'bg-emerald-500/10 text-emerald-400',
-  DRAFT: 'bg-amber-500/10 text-amber-400',
-  ARCHIVED: 'bg-neutral-500/10 text-neutral-400',
-};
+
+type Decision = 'APPROVE' | 'REQUEST_CHANGES' | 'REJECT';
+
+const DECISION_ACTIONS: Array<{
+  decision: Decision;
+  label: string;
+  description: string;
+}> = [
+  { decision: 'APPROVE', label: 'Approve & Publish', description: 'Publish the post.' },
+  {
+    decision: 'REQUEST_CHANGES',
+    label: 'Request Changes',
+    description: 'Send it back to the author.',
+  },
+  { decision: 'REJECT', label: 'Reject & Archive', description: 'Archive the post.' },
+];
 
 function BlogContent() {
   const nav = useNavigate();
@@ -35,6 +66,9 @@ function BlogContent() {
   const [q, setQ] = useState('');
   const [pg, setPg] = useState(1);
   const [del, setDel] = useState<BlogPost | null>(null);
+  const [decisionPost, setDecisionPost] = useState<BlogPost | null>(null);
+  const user = useAuthStore((s) => s.user);
+  const canReview = user?.role === 'MODERATOR' || user?.role === 'ADMIN';
   const status = tab === 'All' ? undefined : tab.toUpperCase();
   const { data, isLoading, error, refetch } = useBlogPosts({
     page: pg,
@@ -43,6 +77,8 @@ function BlogContent() {
     search: useDebounce(q, 400) || undefined,
   });
   const delM = useDeletePost();
+  const submitM = useSubmitForReview();
+  const decisionM = useEditorialDecision();
   const p = data?.posts || [];
   const m = data?.meta;
 
@@ -159,6 +195,19 @@ function BlogContent() {
                           <Eye className="mr-2 h-4 w-4" />
                           View
                         </DropdownMenuItem>
+                        {(post.status === 'DRAFT' || post.status === 'REQUEST_CHANGES') &&
+                          (post.author?.id === user?.id || canReview) && (
+                            <DropdownMenuItem onClick={() => submitM.mutate({ id: post.id })}>
+                              <Send className="mr-2 h-4 w-4" />
+                              Submit for review
+                            </DropdownMenuItem>
+                          )}
+                        {post.status === 'IN_REVIEW' && canReview && (
+                          <DropdownMenuItem onClick={() => setDecisionPost(post)}>
+                            <Gavel className="mr-2 h-4 w-4" />
+                            Review
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem className="text-error" onClick={() => setDel(post)}>
                           <Trash2 className="mr-2 h-4 w-4" />
@@ -170,11 +219,7 @@ function BlogContent() {
                 </div>
                 <div className="p-4">
                   <div className="flex items-center gap-2">
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${B[post.status] || ''}`}
-                    >
-                      {post.status.charAt(0) + post.status.slice(1).toLowerCase()}
-                    </span>
+                    <EditorialStatusBadge status={post.status} />
                     {post.tags?.slice(0, 2).map((t) => (
                       <span
                         key={t}
@@ -253,6 +298,21 @@ function BlogContent() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <EditorialDecisionDialog
+        open={!!decisionPost}
+        onOpenChange={(open) => {
+          if (!open) setDecisionPost(null);
+        }}
+        postTitle={decisionPost?.title ?? ''}
+        currentStatus={decisionPost?.status ?? ''}
+        isPending={decisionM.isPending}
+        availableActions={DECISION_ACTIONS}
+        onDecision={async (decision, reason) => {
+          if (!decisionPost) return;
+          await decisionM.mutateAsync({ id: decisionPost.id, decision, reason });
+          setDecisionPost(null);
+        }}
+      />
     </motion.div>
   );
 }

@@ -1,20 +1,18 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:16-alpine
     container_name: lumora-postgres
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-lumora}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lumora}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-lumora}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./packages/database/prisma:/var/lib/postgresql/prisma
+      - ../packages/database/prisma:/var/lib/postgresql/prisma
     ports:
       - '5432:5432'
     healthcheck:
-      test: ['CMD', 'pg_isready', '-U', 'lumora']
+      test: ['CMD', 'pg_isready', '-U', 'postgres']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -30,17 +28,39 @@ services:
       timeout: 5s
       retries: 5
 
+  db-init:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    container_name: lumora-db-init
+    env_file:
+      - ../.env
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/lumora
+    command:
+      - sh
+      - -c
+      - >-
+        pnpm --filter @lumora/database exec prisma db push --skip-generate &&
+        pnpm --filter @lumora/database exec tsx src/seed.ts &&
+        echo 'Database schema and demo data are ready'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
   api:
     build:
       context: ..
       dockerfile: docker/Dockerfile.api
     container_name: lumora-api
+    env_file:
+      - ../.env
     environment:
       - NODE_ENV=production
-      - DATABASE_URL=postgresql://lumora:lumora@postgres:5432/lumora
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/lumora
       - REDIS_URL=redis://redis:6379
-      - JWT_ACCESS_SECRET=${JWT_ACCESS_SECRET}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
       - PORT=4000
     ports:
       - '4000:4000'
@@ -49,6 +69,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   web:

@@ -4,8 +4,6 @@ import {
   EditorialStatus,
   EditorialDecision,
   UserRole,
-  isEditorialTransitionAllowed,
-  decisionToStatus,
   EDITORIAL_TRANSITIONS,
 } from '@lumora/shared';
 import type { EditorialTransition } from '@lumora/shared';
@@ -65,9 +63,8 @@ export async function executeEditorialTransition(
   role: UserRole,
   decision: EditorialDecision,
   reason?: string,
+  targetStatus?: EditorialStatus,
 ): Promise<TransitionResult> {
-  const toStatus = decisionToStatus(decision);
-
   const result = await prisma.$transaction(async (tx) => {
     const post = await tx.blogPost.findUnique({
       where: { id: postId },
@@ -87,12 +84,26 @@ export async function executeEditorialTransition(
 
     const fromStatus = post.status as EditorialStatus;
 
-    if (!isEditorialTransitionAllowed(fromStatus, toStatus, role)) {
+    // Resolve the target status from the authoritative transition graph so the
+    // same action (e.g. APPROVE) can mean "submit for review" from DRAFT and
+    // "publish" from IN_REVIEW. Callers may pin the intended target.
+    const transition = EDITORIAL_TRANSITIONS.find(
+      (t) =>
+        t.from === fromStatus &&
+        t.action === decision &&
+        t.roles.includes(role) &&
+        (!targetStatus || t.to === targetStatus),
+    );
+
+    if (!transition) {
       throw new ForbiddenError(
-        `Role ${role} is not allowed to transition a post from ${fromStatus} to ${toStatus}`,
+        `Role ${role} is not allowed to transition a post from ${fromStatus} to ${
+          targetStatus ?? decision
+        }`,
       );
     }
 
+    const toStatus = transition.to;
     const expectedVersion = post.version;
 
     const updated = await tx.blogPost.updateMany({

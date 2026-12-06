@@ -21,7 +21,7 @@ export default function ForgotPasswordPage() {
     try {
       await forgotPasswordMutation.mutateAsync({ email: data.email });
       setSubmitted(true);
-    } catch (err: any) {
+    } catch {
       // error is surfaced via mutation state
     }
   };

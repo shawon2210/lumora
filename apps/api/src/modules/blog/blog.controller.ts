@@ -1,11 +1,11 @@
 import type { Request, Response, NextFunction } from 'express';
 import { blogService } from './blog.service';
-import { sendPaginated, sendSuccess, sendMessage } from '@/utils/response';
+import { sendSuccess, sendMessage } from '@/utils/response';
 
 export async function listPosts(req: Request, res: Response, next: NextFunction) {
   try {
     const result = await blogService.listPosts(req.query);
-    sendPaginated(res, result.posts, result.meta);
+    sendSuccess(res, { posts: result.posts, meta: result.meta });
   } catch (err) {
     next(err);
   }

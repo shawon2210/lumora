@@ -72,8 +72,12 @@ pnpm install
 cp .env.example .env
 # Edit .env with your values
 
-# Run database migrations
-pnpm --filter=@lumora/database prisma migrate dev
+# Generate Prisma client and sync the database schema
+pnpm db:generate
+pnpm db:push
+
+# Seed demo users, posts, tags, and settings
+pnpm db:seed
 
 # Start development servers
 pnpm dev
@@ -93,10 +97,14 @@ pnpm typecheck # Run TypeScript compiler
 
 ```bash
 # Build and start all services
-docker-compose up -d
+docker compose -f docker/docker-compose.yml up -d --build
 
-# API: http://localhost:3000
+# API: http://localhost:4000
+# API docs: http://localhost:4000/api-docs
 # Web: http://localhost:5173
+
+# Ports 5432, 4000, and 5173 must be free before starting the Docker stack.
+# For a local development database instead, run: pnpm db:push && pnpm db:seed
 ```
 
 ## Environment Variables
@@ -105,9 +113,12 @@ Required in `.env`:
 - `DATABASE_URL` - PostgreSQL connection string
 - `JWT_ACCESS_SECRET` - JWT signing secret (32+ chars)
 - `JWT_REFRESH_SECRET` - Refresh token secret (32+ chars)
-- `RESEND_API_KEY` - Email service API key
-- `CLOUDINARY_*` - Media storage credentials
-- `GOOGLE_*` / `GITHUB_*` - OAuth credentials (optional)
+
+Optional in `.env` (features degrade gracefully when unset):
+- `REDIS_URL` - Redis connection string (defaults to `redis://localhost:6379`)
+- `RESEND_API_KEY` - Email service API key (emails are logged instead)
+- `CLOUDINARY_*` - Media storage credentials (media is stored locally)
+- `GOOGLE_*` / `GITHUB_*` - OAuth credentials (OAuth endpoints report as disabled)
 
 ## Security Features
 
@@ -122,23 +133,42 @@ Required in `.env`:
 
 MIT
 
+## Demo Accounts
 
+After `pnpm db:seed`, these accounts are available:
 
-git status
-git checkout -b fix/editorial-approval-concurrency
-docker compose up -d postgres redis
-docker compose ps
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@lumora.app` | `Admin123!` |
+| Moderator | `moderator@lumora.app` | `Moderator123!` |
+| User | `user@lumora.app` | `User123!` |
 
-# Create the test directory/file if not present
-mkdir -p apps/api/src/modules/posts/__tests__
-touch apps/api/src/modules/posts/__tests__/approval-concurrency.spec.ts
+## Editorial Workflow
 
-# Run the baseline concurrency test once (no watch mode)
-npx vitest run apps/api/src/modules/posts/__tests__/approval-concurrency.spec.ts
+1. A signed-in user creates a post (`POST /api/v1/blog/posts`).
+2. The author submits it for review (`POST /api/v1/blog/posts/:id/submit-for-review`) → `IN_REVIEW`.
+3. A moderator/admin approves, requests changes, or rejects it (`POST /api/v1/blog/posts/:id/decision`).
+4. Approved posts become `PUBLISHED`; rejected posts become `ARCHIVED`.
+5. Every transition is version-checked (optimistic concurrency) and recorded in `EditorialReview` and `AuditLog`.
 
-# Optional: inspect active PostgreSQL locks/queries during contention
-docker compose exec postgres psql -U postgres -d lumora -c "SELECT pid, locktype, mode, granted, query FROM pg_locks JOIN pg_stat_activity USING (pid) WHERE datname = 'lumora';"
+## Password Reset (Development)
 
-# Apply Prisma schema updates for version column and audit log
-npx prisma migrate dev --name add_editorial_version_and_audit_log
-npx prisma generate
+With `RESEND_API_KEY` unset, no real email is sent. Instead, the API prints the
+reset link to its console:
+
+```text
+[EMAIL] Password reset link for user@lumora.app: http://localhost:5173/reset-password?token=...
+```
+
+Open that link (or paste the token at `/reset-password`) to complete the flow.
+
+## Verifying Everything
+
+```bash
+pnpm lint         # ESLint
+pnpm typecheck    # TypeScript
+pnpm test         # Vitest (35 tests)
+pnpm build        # Production build
+```
+
+Interactive API docs: http://localhost:4000/api-docs

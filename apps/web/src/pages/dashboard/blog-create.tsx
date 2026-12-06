@@ -67,7 +67,7 @@ export default function BlogCreatePage() {
       slug: slug.trim(),
       excerpt: excerpt.trim(),
       content: content.trim(),
-      coverImage: coverImage.trim() || null,
+      coverImage: coverImage.trim() || undefined,
       tags: tags
         .split(',')
         .map((t) => t.trim())

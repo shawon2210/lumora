@@ -49,6 +49,10 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
 
 export function sendPasswordResetEmail(email: string, token: string): Promise<boolean> {
   const resetUrl = `${config.frontendUrl}/reset-password?token=${token}`;
+  if (!config.email.resendApiKey) {
+    // Development: surface the link directly so the flow is demoable without SMTP.
+    console.log(`[EMAIL] Password reset link for ${email}: ${resetUrl}`);
+  }
   return sendEmail({
     to: email,
     subject: 'Reset Your Password',
