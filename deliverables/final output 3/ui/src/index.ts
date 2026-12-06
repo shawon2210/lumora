@@ -11,5 +11,3 @@ export * from './components/separator';
 export * from './components/skeleton';
 export * from './components/tooltip';
 export * from './components/navigation-menu';
-export * from './components/editorial-status-badge';
-export * from './components/editorial-decision-dialog';
