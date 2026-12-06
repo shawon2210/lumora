@@ -1,6 +1,9 @@
 {
   "name": "lumora",
   "private": true,
+  "prisma": {
+    "schema": "packages/database/prisma/schema.prisma"
+  },
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
@@ -13,7 +16,10 @@
     "db:generate": "pnpm --filter @lumora/database db:generate",
     "db:push": "pnpm --filter @lumora/database db:push",
     "db:seed": "pnpm --filter @lumora/database db:seed",
-    "db:studio": "pnpm --filter @lumora/database db:studio"
+    "db:studio": "pnpm --filter @lumora/database db:studio",
+    "db:generate:root": "npx prisma generate",
+    "db:migrate": "pnpm --filter @lumora/database migrate dev",
+    "db:migrate:root": "npx prisma migrate dev"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
