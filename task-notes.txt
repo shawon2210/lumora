@@ -1,0 +1,20 @@
+Task Notes — Lumora Editorial Concurrency Fix
+
+Goal
+Diagnose, reproduce and eliminate a concurrent editorial approval race
+condition and PostgreSQL row lock contention in the Lumora publishing
+service by benchmarking two candidate concurrency architectures against a
+hard p95 latency target (<50ms) under simulated concurrent reviewer load,
+delivering a verified, race-free transition pipeline for Lumora's editorial
+team.
+
+What this involves
+- Reproduce the concurrent editorial approval race and row-lock contention.
+- Benchmark two candidate concurrency architectures under concurrent load.
+- Meet the hard p95 latency target of under 50 ms.
+- Deliver a verified, race-free editorial transition pipeline.
+- Package the implementation notes and final outputs as deliverables.
+
+Recording reminder
+Keep this document open beside the TaskRecorder window for the first
+30-40 seconds of the recording, then proceed with the task.
