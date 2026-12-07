@@ -1,0 +1,49 @@
+$ turbo test --force
+
+   • Packages in scope: @lumora/api, @lumora/config, @lumora/database, @lumora/shared, @lumora/ui, @lumora/validators, @lumora/web
+   • Running test in 7 packages
+   • Remote caching disabled
+
+@lumora/validators:build: cache bypass, force executing b62cebf012370bc4
+@lumora/shared:build: cache bypass, force executing f87960dec3292446
+@lumora/ui:build: cache bypass, force executing 56648851c9a263e3
+@lumora/validators:build: $ tsc -b tsconfig.json
+@lumora/shared:build: $ tsc -b tsconfig.json
+@lumora/ui:build: $ tsc -b tsconfig.json
+@lumora/api:test: cache bypass, force executing ec0558ab32782e13
+@lumora/web:test: cache bypass, force executing 4d2e500fd2258d81
+@lumora/web:test: $ vitest run
+@lumora/api:test: $ vitest run
+@lumora/api:test:
+@lumora/api:test:  RUN  v2.1.9 /Users/apple/Downloads/lumora/apps/api
+@lumora/api:test:
+@lumora/web:test:
+@lumora/web:test:  RUN  v2.1.9 /Users/apple/Downloads/lumora/apps/web
+@lumora/web:test:
+@lumora/api:test:  ✓ src/test/editorial-benchmark.test.ts (1 test) 201ms
+@lumora/api:test:  ✓ src/test/jwt.test.ts (8 tests) 55ms
+@lumora/api:test:  ✓ src/test/editorial-transition.test.ts (18 tests) 29ms
+@lumora/api:test:  ✓ src/test/editorial-race.test.ts (2 tests) 11ms
+@lumora/web:test:  ✓ src/test/example.test.tsx (1 test) 5ms
+@lumora/web:test:
+@lumora/web:test:  Test Files  1 passed (1)
+@lumora/web:test:       Tests  1 passed (1)
+@lumora/web:test:    Start at  19:49:17
+@lumora/web:test:    Duration  3.29s (transform 44ms, setup 184ms, collect 8ms, tests 5ms, environment 1.96s, prepare 456ms)
+@lumora/web:test:
+@lumora/api:test:  ✓ src/test/password.test.ts (5 tests) 4517ms
+@lumora/api:test:    ✓ Password Utilities > hashPassword > should hash a password correctly 1009ms
+@lumora/api:test:    ✓ Password Utilities > hashPassword > should generate different hashes for same password 1151ms
+@lumora/api:test:    ✓ Password Utilities > comparePassword > should return true for matching password 1240ms
+@lumora/api:test:    ✓ Password Utilities > comparePassword > should return false for non-matching password 1115ms
+@lumora/api:test:
+@lumora/api:test:  Test Files  5 passed (5)
+@lumora/api:test:       Tests  34 passed (34)
+@lumora/api:test:    Start at  19:49:16
+@lumora/api:test:    Duration  6.83s (transform 646ms, setup 102ms, collect 1.43s, tests 4.81s, environment 2ms, prepare 1.77s)
+@lumora/api:test:
+
+ Tasks:    5 successful, 5 total
+Cached:    0 cached, 5 total
+  Time:    10.283s
+

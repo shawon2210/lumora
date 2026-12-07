@@ -1,0 +1,3 @@
+winner: optimistic-cas
+pessimistic-row-lock   p95=175.69ms applied=1 raceFree=true meetsP95=false
+optimistic-cas         p95=1.05ms applied=1 raceFree=true meetsP95=true

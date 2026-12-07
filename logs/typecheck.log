@@ -1,0 +1,30 @@
+$ turbo typecheck --force
+• turbo 2.10.4
+
+   • Packages in scope: @lumora/api, @lumora/config, @lumora/database, @lumora/shared, @lumora/ui, @lumora/validators, @lumora/web
+   • Running typecheck in 7 packages
+   • Remote caching disabled
+
+@lumora/ui:build: cache bypass, force executing 56648851c9a263e3
+@lumora/validators:typecheck: cache bypass, force executing ac490b7c5b1df189
+@lumora/shared:typecheck: cache bypass, force executing 7b75796baaba8fda
+@lumora/shared:build: cache bypass, force executing f87960dec3292446
+@lumora/database:typecheck: cache bypass, force executing 91790dec0a7bef8b
+@lumora/validators:build: cache bypass, force executing b62cebf012370bc4
+@lumora/ui:typecheck: cache bypass, force executing 1ffb66493d322d28
+@lumora/database:typecheck: $ tsc --noEmit
+@lumora/validators:build: $ tsc -b tsconfig.json
+@lumora/validators:typecheck: $ tsc --noEmit
+@lumora/ui:build: $ tsc -b tsconfig.json
+@lumora/shared:build: $ tsc -b tsconfig.json
+@lumora/ui:typecheck: $ tsc --noEmit
+@lumora/shared:typecheck: $ tsc --noEmit
+@lumora/web:typecheck: cache bypass, force executing 394a5b7005d45063
+@lumora/api:typecheck: cache bypass, force executing e77ff1db0a1d89df
+@lumora/api:typecheck: $ tsc --noEmit
+@lumora/web:typecheck: $ tsc --noEmit
+
+ Tasks:    9 successful, 9 total
+Cached:    0 cached, 9 total
+  Time:    22.254s
+

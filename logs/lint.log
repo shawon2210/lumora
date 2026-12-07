@@ -1,0 +1,30 @@
+$ turbo lint --force
+• turbo 2.10.4
+
+   • Packages in scope: @lumora/api, @lumora/config, @lumora/database, @lumora/shared, @lumora/ui, @lumora/validators, @lumora/web
+   • Running lint in 7 packages
+   • Remote caching disabled
+
+@lumora/ui:lint: cache bypass, force executing f7e059ff89e2c240
+@lumora/shared:build: cache bypass, force executing f87960dec3292446
+@lumora/validators:build: cache bypass, force executing b62cebf012370bc4
+@lumora/database:lint: cache bypass, force executing dc719410640c1f36
+@lumora/ui:build: cache bypass, force executing 56648851c9a263e3
+@lumora/validators:lint: cache bypass, force executing f5cf9383cea2304c
+@lumora/shared:lint: cache bypass, force executing f5ca93875c21d5e4
+@lumora/shared:build: $ tsc -b tsconfig.json
+@lumora/validators:lint: $ eslint src/
+@lumora/shared:lint: $ eslint src/
+@lumora/validators:build: $ tsc -b tsconfig.json
+@lumora/database:lint: $ eslint src/
+@lumora/ui:build: $ tsc -b tsconfig.json
+@lumora/ui:lint: $ eslint src/
+@lumora/web:lint: cache bypass, force executing 80408366afc4a4f7
+@lumora/api:lint: cache bypass, force executing 43d25ef518f80814
+@lumora/web:lint: $ eslint src/
+@lumora/api:lint: $ eslint src/
+
+ Tasks:    9 successful, 9 total
+Cached:    0 cached, 9 total
+  Time:    10.905s
+

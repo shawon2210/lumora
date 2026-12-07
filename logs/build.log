@@ -1,0 +1,55 @@
+$ turbo build --force
+• turbo 2.10.4
+
+   • Packages in scope: @lumora/api, @lumora/config, @lumora/database, @lumora/shared, @lumora/ui, @lumora/validators, @lumora/web
+   • Running build in 7 packages
+   • Remote caching disabled
+
+@lumora/ui:build: cache bypass, force executing 56648851c9a263e3
+@lumora/shared:build: cache bypass, force executing f87960dec3292446
+@lumora/validators:build: cache bypass, force executing b62cebf012370bc4
+@lumora/ui:build: $ tsc -b tsconfig.json
+@lumora/shared:build: $ tsc -b tsconfig.json
+@lumora/validators:build: $ tsc -b tsconfig.json
+@lumora/web:build: cache bypass, force executing b1c877edd210184b
+@lumora/api:build: cache bypass, force executing 4f8092e7800efa88
+@lumora/web:build: $ tsc -b && vite build
+@lumora/api:build: $ tsc
+@lumora/web:build: vite v6.4.3 building for production...
+@lumora/web:build: transforming...
+@lumora/web:build: ✓ 2753 modules transformed.
+@lumora/web:build: rendering chunks...
+@lumora/web:build: computing gzip size...
+@lumora/web:build: dist/index.html                            0.76 kB │ gzip:   0.42 kB
+@lumora/web:build: dist/assets/index-5UYAnNZ8.css            59.26 kB │ gzip:  10.55 kB
+@lumora/web:build: dist/assets/use-admin-query-DieZDwKt.js    0.39 kB │ gzip:   0.21 kB
+@lumora/web:build: dist/assets/use-blog-query-DEKsaOiA.js     0.39 kB │ gzip:   0.22 kB
+@lumora/web:build: dist/assets/globe-C6ehjAyL.js              0.41 kB │ gzip:   0.30 kB
+@lumora/web:build: dist/assets/upload-ChhmoeL_.js             0.43 kB │ gzip:   0.32 kB
+@lumora/web:build: dist/assets/download-erwAO0ry.js           0.43 kB │ gzip:   0.32 kB
+@lumora/web:build: dist/assets/shield-Ct0ATxpD.js             0.44 kB │ gzip:   0.32 kB
+@lumora/web:build: dist/assets/trash-2-B8Agjoal.js            0.53 kB │ gzip:   0.35 kB
+@lumora/web:build: dist/assets/square-pen-2UR7idvX.js         0.83 kB │ gzip:   0.41 kB
+@lumora/web:build: dist/assets/error-boundary-DLBZYVW_.js     1.65 kB │ gzip:   0.91 kB
+@lumora/web:build: dist/assets/notifications-6bRhMzDz.js      4.89 kB │ gzip:   1.99 kB
+@lumora/web:build: dist/assets/blog-create-HT626fnX.js        6.39 kB │ gzip:   1.89 kB
+@lumora/web:build: dist/assets/logs-AKyJrJm6.js               8.13 kB │ gzip:   2.47 kB
+@lumora/web:build: dist/assets/analytics-BP5owux5.js          8.56 kB │ gzip:   2.63 kB
+@lumora/web:build: dist/assets/users-CwR7HgCh.js              9.46 kB │ gzip:   3.01 kB
+@lumora/web:build: dist/assets/settings-BNE2YorQ.js          10.33 kB │ gzip:   2.70 kB
+@lumora/web:build: dist/assets/blog-BbN1jV3e.js              13.10 kB │ gzip:   4.34 kB
+@lumora/web:build: dist/assets/media-ByMV1Zbr.js             13.76 kB │ gzip:   4.25 kB
+@lumora/web:build: dist/assets/index-C2Y5MnnV.js             29.32 kB │ gzip:   9.82 kB
+@lumora/web:build: dist/assets/area-chart-DK0Q3aW1.js       363.20 kB │ gzip: 107.34 kB
+@lumora/web:build: dist/assets/index-BV6LHLeS.js            773.83 kB │ gzip: 237.02 kB
+@lumora/web:build:
+@lumora/web:build: (!) Some chunks are larger than 500 kB after minification. Consider:
+@lumora/web:build: - Using dynamic import() to code-split the application
+@lumora/web:build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+@lumora/web:build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+@lumora/web:build: ✓ built in 17.00s
+
+ Tasks:    5 successful, 5 total
+Cached:    0 cached, 5 total
+  Time:    45.827s
+
