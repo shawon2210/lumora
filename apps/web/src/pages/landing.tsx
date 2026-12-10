@@ -2,32 +2,127 @@ import { useState, useCallback } from 'react';
 import { Menu, X } from 'lucide-react';
 import { SEO } from '@/components/seo';
 
-const videoUrls = [
-  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260702_081127_0992a171-d3c6-4978-8213-0ec5df8b6d63.mp4',
-  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260702_092026_dd05b805-ea0f-40b2-8c52-332b88502592.mp4',
-  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260702_081042_df7202bf-bd80-4b2b-bbc6-1f09ba2870e9.mp4',
-  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260702_080959_4cac5234-3573-464e-a5b7-76b94b8a7d61.mp4',
+/**
+ * Hero backdrops are rendered entirely with CSS gradients and an inline,
+ * hand-authored SVG. No third-party images, videos, or fonts are fetched at
+ * runtime — see LICENSES.md at the repository root.
+ */
+type HeroScene = {
+  id: string;
+  label: string;
+  /** Tailwind gradient stops for the base sky. */
+  base: string;
+  /** Radial glow colours layered above the base. */
+  glowWarm: string;
+  glowCool: string;
+  /** Text/foreground colour set to use while this scene is active. */
+  tone: 'light' | 'dark';
+};
+
+const scenes: HeroScene[] = [
+  {
+    id: 'golden-hour',
+    label: 'Golden Hour',
+    base: 'linear-gradient(180deg, #f6c98a 0%, #e59a6b 38%, #b05d63 70%, #3a2240 100%)',
+    glowWarm: 'rgba(255, 214, 158, 0.85)',
+    glowCool: 'rgba(122, 64, 96, 0.55)',
+    tone: 'light',
+  },
+  {
+    id: 'still-water',
+    label: 'Still Water',
+    base: 'linear-gradient(180deg, #bfe6f0 0%, #6aa8c6 42%, #2f6485 72%, #0d2233 100%)',
+    glowWarm: 'rgba(210, 246, 255, 0.75)',
+    glowCool: 'rgba(20, 70, 100, 0.6)',
+    tone: 'light',
+  },
+  {
+    id: 'deep-woods',
+    label: 'Deep Woods',
+    base: 'linear-gradient(180deg, #e6efdd 0%, #c9dbc0 40%, #9fb894 72%, #5d7a58 100%)',
+    glowWarm: 'rgba(255, 255, 240, 0.9)',
+    glowCool: 'rgba(74, 104, 70, 0.45)',
+    tone: 'dark',
+  },
+  {
+    id: 'quiet-dawn',
+    label: 'Quiet Dawn',
+    base: 'linear-gradient(180deg, #f7d7e2 0%, #d3b9e7 38%, #8f7bc4 70%, #2b2444 100%)',
+    glowWarm: 'rgba(255, 226, 236, 0.8)',
+    glowCool: 'rgba(70, 52, 120, 0.6)',
+    tone: 'light',
+  },
 ];
 
-const videoLabels = ['Golden Hour', 'Still Water', 'Deep Woods', 'Quiet Dawn'];
 const navLinks = ['How It Works', 'Features', 'Pricing', 'Community'];
 
+function HeroBackdrop({ scene }: { scene: HeroScene }) {
+  return (
+    <div
+      className="absolute inset-0 h-full w-full"
+      style={{ background: scene.base }}
+      aria-hidden="true"
+    >
+      {/* Soft ambient glows */}
+      <div
+        className="absolute -left-1/4 top-[-20%] h-[70vh] w-[70vw] rounded-full blur-3xl"
+        style={{ background: `radial-gradient(circle, ${scene.glowWarm} 0%, transparent 70%)` }}
+      />
+      <div
+        className="absolute -right-1/4 bottom-[-25%] h-[80vh] w-[80vw] rounded-full blur-3xl"
+        style={{ background: `radial-gradient(circle, ${scene.glowCool} 0%, transparent 70%)` }}
+      />
+
+      {/* Hand-authored horizon and contour lines */}
+      <svg
+        className="animate-train-bob absolute inset-0 h-full w-full opacity-70 mix-blend-soft-light"
+        viewBox="0 0 1440 900"
+        preserveAspectRatio="xMidYMid slice"
+        fill="none"
+      >
+        <path
+          d="M0 620 C 220 540, 420 700, 720 620 S 1220 500, 1440 600 L1440 900 L0 900 Z"
+          fill="rgba(255,255,255,0.10)"
+        />
+        <path
+          d="M0 700 C 260 640, 480 780, 760 700 S 1240 620, 1440 700 L1440 900 L0 900 Z"
+          fill="rgba(255,255,255,0.08)"
+        />
+        {Array.from({ length: 7 }).map((_, i) => (
+          <ellipse
+            key={i}
+            cx={240 + i * 190}
+            cy={640 - (i % 3) * 90}
+            rx={280}
+            ry={90}
+            stroke="rgba(255,255,255,0.10)"
+            strokeWidth="1"
+          />
+        ))}
+      </svg>
+
+      {/* Subtle vignette for text legibility */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0)_35%,rgba(0,0,0,0.35)_100%)]" />
+    </div>
+  );
+}
+
 export default function LandingPage() {
-  const [activeVideo, setActiveVideo] = useState(0);
+  const [activeScene, setActiveScene] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const handleVideoSwitch = useCallback(
+  const handleSceneSwitch = useCallback(
     (index: number) => {
-      if (index === activeVideo || isTransitioning) return;
+      if (index === activeScene || isTransitioning) return;
       setIsTransitioning(true);
-      setActiveVideo(index);
+      setActiveScene(index);
       setTimeout(() => setIsTransitioning(false), 1000);
     },
-    [activeVideo, isTransitioning],
+    [activeScene, isTransitioning],
   );
 
-  const isDarkMode = activeVideo === 2;
+  const isDarkMode = scenes[activeScene].tone === 'dark';
 
   const heroTextClass = isDarkMode ? 'text-[#182C41]' : 'text-white';
   const heroSubTextClass = isDarkMode ? 'text-[#182C41]/80' : 'text-white/80';
@@ -41,30 +136,18 @@ export default function LandingPage() {
     <>
       <SEO />
       <section className="relative h-screen w-full overflow-hidden bg-black">
-        {/* Video Layer */}
+        {/* Scene Layer */}
         <div className="absolute inset-0 z-0">
-          {videoUrls.map((url, index) => (
-            <video
-              key={url}
-              src={url}
-              autoPlay
-              muted
-              loop
-              playsInline
-              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ease-in-out ${
-                index === activeVideo ? 'opacity-100' : 'opacity-0'
+          {scenes.map((scene, index) => (
+            <div
+              key={scene.id}
+              className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+                index === activeScene ? 'opacity-100' : 'opacity-0'
               }`}
-            />
+            >
+              <HeroBackdrop scene={scene} />
+            </div>
           ))}
-        </div>
-
-        {/* PNG Overlay */}
-        <div className="pointer-events-none absolute inset-0 z-[1]">
-          <img
-            src="https://soft-zoom-63098134.figma.site/_assets/v11/0b4a435b2df2747593c43d7a1c9b4578f7d8d90c.png"
-            alt=""
-            className="animate-train-bob absolute inset-0 h-full w-full object-cover"
-          />
         </div>
 
         {/* Content Layer */}
@@ -212,21 +295,21 @@ export default function LandingPage() {
               </button>
             </div>
 
-            {/* Video Switcher */}
+            {/* Scene Switcher */}
             <div className="flex items-center gap-2 sm:gap-4">
-              {videoLabels.map((label, index) => (
+              {scenes.map((scene, index) => (
                 <button
-                  key={label}
-                  onClick={() => handleVideoSwitch(index)}
+                  key={scene.id}
+                  onClick={() => handleSceneSwitch(index)}
                   className={`border-b-2 pb-1 text-sm transition-all duration-300 sm:text-base ${
-                    index === activeVideo
+                    index === activeScene
                       ? `${heroTextClass} ${heroActiveBorder} opacity-100`
                       : `${heroMutedTextClass} border-transparent ${heroHoverTextClass}`
                   }`}
                   style={{ fontFamily: 'system-ui, sans-serif' }}
                   disabled={isTransitioning}
                 >
-                  {label}
+                  {scene.label}
                 </button>
               ))}
             </div>

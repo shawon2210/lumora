@@ -137,7 +137,7 @@ export const authService = {
   },
 
   async handleOAuth(provider: string, profile: { sub: string; email: string; name: string }) {
-    let account = await authRepository.findAccount(provider, profile.sub);
+    const account = await authRepository.findAccount(provider, profile.sub);
     if (account && account.user) {
       const tokens = createTokens(account.user.id, account.user.role);
       const expiresAt = new Date(Date.now() + ONE_DAY_MS);
@@ -152,7 +152,7 @@ export const authService = {
 
     let user = profile.email ? await authRepository.findUserByEmail(profile.email) : null;
     if (user) {
-      account = await authRepository.createAccount({
+      await authRepository.createAccount({
         provider,
         providerAccountId: profile.sub,
         type: 'oauth',
@@ -164,7 +164,7 @@ export const authService = {
         name: profile.name,
         password: '',
       });
-      account = await authRepository.createAccount({
+      await authRepository.createAccount({
         provider,
         providerAccountId: profile.sub,
         type: 'oauth',

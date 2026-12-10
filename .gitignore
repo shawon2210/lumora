@@ -11,3 +11,8 @@ playwright-report/
 test-results/
 .DS_Store
 *.log
+
+# Local toolchain and packaged deliverables (too large for git)
+.tools/
+/Deliverables.zip
+/Lumora-deliverables.zip

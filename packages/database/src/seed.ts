@@ -1,3 +1,4 @@
+import '../scripts/env.mjs';
 import { prisma } from './index';
 
 async function main() {
@@ -90,7 +91,7 @@ async function main() {
           ...post,
           publishedAt: new Date(),
           tags: {
-            create: [{ tag: { connect: { slug: 'getting-started-guide' } } }],
+            create: [{ tag: { connect: { slug: 'technology' } } }],
           },
         },
       });
