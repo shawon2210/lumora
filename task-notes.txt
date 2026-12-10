@@ -1,20 +1,54 @@
-Task Notes — Lumora Editorial Concurrency Fix
+LUMORA — Task Metadata & Recording Notes
 
-Goal
-Diagnose, reproduce and eliminate a concurrent editorial approval race
-condition and PostgreSQL row lock contention in the Lumora publishing
-service by benchmarking two candidate concurrency architectures against a
-hard p95 latency target (<50ms) under simulated concurrent reviewer load,
-delivering a verified, race-free transition pipeline for Lumora's editorial
-team.
+Domain: Software Engineering (Brownfield Repos, CI/CD, Cloud & Infra)
+Main app: Cursor
+Starting Point: Brown Field
+Topology: Cursor (LOOKUP) -> vitest (CREATE) -> vitest (LOOKUP) -> Cursor (MODIFY) -> vitest (MODIFY) -> Cursor (MODIFY) -> GitHub (CREATE)
 
-What this involves
-- Reproduce the concurrent editorial approval race and row-lock contention.
-- Benchmark two candidate concurrency architectures under concurrent load.
-- Meet the hard p95 latency target of under 50 ms.
-- Deliver a verified, race-free editorial transition pipeline.
-- Package the implementation notes and final outputs as deliverables.
+Request: Diagnose, reproduce and eliminate a concurrent editorial approval race condition and PostgreSQL row lock contention in Lumora publishing service by benchmarking two candidate concurrency architectures against a hard p95 latency target (<50ms) under simulated concurrent reviewer load, delivering a verified, race free transition pipeline for Lumora's editorial team.
+
+Task Description:
+1. Review concurrent approval error traces and lock contention issues.
+2. Reproduce the race condition using simulated multi-reviewer tests.
+3. Benchmark two candidate concurrency models against the p95 latency target.
+4. Implement the winning low-latency transition architecture.
+5. Commit and submit the verified approval pipeline.
+
+Goal (approved wording)
+Diagnose, reproduce and eliminate the concurrent editorial approval race
+condition and PostgreSQL row-lock contention in Lumora's publishing service by
+benchmarking two candidate concurrency architectures against a hard p95
+latency target (<50 ms) under simulated concurrent reviewer load, and deliver a
+verified, race-free editorial transition pipeline.
+
+Baseline (what I am starting from)
+- Brownfield monorepo: apps/api, apps/web, packages/{shared,validators,database,ui}.
+- Blog approval currently uses an unlocked read-modify-write, so two concurrent
+  reviewers can both commit and lose an update (approval race).
+- No version column, no IN_REVIEW / REQUEST_CHANGES states, no editorial module.
+- Postgres + Redis run in Docker; Prisma schema is synced and seeded.
+
+Plan (own words)
+1. LOOKUP — read the approval/error traces and the current blog service path.
+2. CREATE — write a Vitest reproduction with concurrent reviewers to prove the
+   lost update.
+3. LOOKUP — run it, capture the failing/contended behaviour and a p95 baseline.
+4. MODIFY — implement Candidate A (pessimistic SELECT ... FOR UPDATE) and
+   Candidate B (optimistic versioned compare-and-swap with an atomic audit log).
+5. MODIFY — benchmark both against p95 < 50 ms and wire the winner into the API
+   and web dashboard.
+6. MODIFY — add transitions (submit / approve / request changes / reject),
+   stale-writer 409 handling, and audit/review history.
+7. GitHub — commit and push the verified pipeline.
+
+Final check
+- Both candidates measured; every p95 number stated aloud.
+- Winning architecture is race-free (exactly one applied decision).
+- Allowed transition succeeds; stale/blocked transition returns 409; audit log
+  and editorial review row are written.
+- build / typecheck / lint / test pass uncached.
 
 Recording reminder
-Keep this document open beside the TaskRecorder window for the first
-30-40 seconds of the recording, then proceed with the task.
+Keep this document open beside the TaskRecorder window for the first 30-40
+seconds of the recording, with both windows fully visible, then proceed with
+the task.
