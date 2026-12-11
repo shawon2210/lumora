@@ -1,5 +1,7 @@
 import { prisma } from '@lumora/database';
-import type { BlogPostStatus, Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
+import type { BlogPostStatus } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
 
 export interface ApplyTransitionInput {
   postId: string;
@@ -25,6 +27,18 @@ const reviewInclude = {
   reviewer: { select: { id: true, name: true, avatar: true, role: true } },
 } satisfies Prisma.EditorialReviewInclude;
 
+type TransitionRow = {
+  id: string;
+  title: string;
+  slug: string;
+  status: BlogPostStatus;
+  version: number;
+  publishedAt: Date | null;
+  updatedAt: Date;
+  fromStatus: BlogPostStatus;
+  reviewId: string;
+};
+
 export class EditorialRepository {
   findPostState(postId: string) {
     return prisma.blogPost.findUnique({
@@ -43,78 +57,117 @@ export class EditorialRepository {
   /**
    * Atomic optimistic transition.
    *
-   * The `updateMany` guard (`version = expectedVersion` + status still in the
-   * allowed source set) is the concurrency authority: when two reviewers race,
-   * only one UPDATE matches. The loser observes `count === 0` and the API
-   * surfaces a 409. Audit + review rows are written in the same transaction as
-   * the status change, so a decision can never be partially recorded.
+   * One statement performs the compare-and-swap, the editorial review insert
+   * and the audit insert. The `version = expectedVersion` guard (plus the
+   * allowed source statuses) is the concurrency authority: when two reviewers
+   * race, only one UPDATE matches. The loser observes an empty result set and
+   * the API surfaces a 409.
+   *
+   * Keeping everything in a single round trip matters for latency: the row
+   * lock is held only for the duration of that one statement. `SKIP LOCKED`
+   * means reviewers that arrive while a decision is in flight fail fast
+   * instead of queueing behind the winner's row lock; they receive a 409 and
+   * can reload, while exactly one decision is still applied.
    */
   async applyTransition(input: ApplyTransitionInput) {
-    return prisma.$transaction(async (tx) => {
-      const before = await tx.blogPost.findUnique({
-        where: { id: input.postId },
-        select: { status: true, version: true },
-      });
-      if (!before) return null;
-      if (before.version !== input.expectedVersion) return null;
-      if (!input.fromStatuses.includes(before.status)) return null;
+    const rows = await prisma.$queryRaw<TransitionRow[]>`
+      WITH target AS (
+        SELECT id, status
+        FROM "BlogPost"
+        WHERE id = ${input.postId}
+          AND version = ${input.expectedVersion}
+          AND status::text IN (${Prisma.join(input.fromStatuses)})
+        FOR UPDATE SKIP LOCKED
+      ), updated AS (
+        UPDATE "BlogPost" AS p
+        SET status = ${input.toStatus}::"BlogPostStatus",
+            version = p.version + 1,
+            "updatedAt" = NOW(),
+            "publishedAt" = CASE
+              WHEN ${input.toStatus} = 'PUBLISHED' THEN NOW()
+              ELSE p."publishedAt"
+            END
+        FROM target t
+        WHERE p.id = t.id
+        RETURNING
+          p.id,
+          p.title,
+          p.slug,
+          p.status,
+          p.version,
+          p."publishedAt",
+          p."updatedAt",
+          t.status AS "fromStatus"
+      ), review AS (
+        INSERT INTO "EditorialReview"
+          (id, "postId", "reviewerId", action, "fromStatus", "toStatus", note, version, "createdAt")
+        SELECT
+          ${randomUUID()},
+          u.id,
+          ${input.reviewerId},
+          ${input.action},
+          u."fromStatus",
+          u.status,
+          ${input.note ?? null},
+          u.version,
+          NOW()
+        FROM updated u
+        RETURNING id
+      ), audit AS (
+        INSERT INTO "AuditLog"
+          (id, "userId", action, entity, "entityId", metadata, "createdAt")
+        SELECT
+          ${randomUUID()},
+          ${input.reviewerId},
+          ${`BLOG_${input.action.toUpperCase()}`},
+          'BlogPost',
+          u.id,
+          jsonb_build_object(
+            'action', ${input.action},
+            'fromStatus', u."fromStatus",
+            'toStatus', u.status,
+            'version', u.version,
+            'model', 'optimistic'
+          ),
+          NOW()
+        FROM updated u
+        RETURNING id
+      )
+      SELECT
+        u.id,
+        u.title,
+        u.slug,
+        u.status,
+        u.version,
+        u."publishedAt",
+        u."updatedAt",
+        u."fromStatus",
+        (SELECT id FROM review) AS "reviewId"
+      FROM updated u
+    `;
 
-      const updated = await tx.blogPost.updateMany({
-        where: {
-          id: input.postId,
-          version: input.expectedVersion,
-          status: { in: input.fromStatuses },
-        },
-        data: {
-          status: input.toStatus,
-          version: { increment: 1 },
-          ...(input.toStatus === 'PUBLISHED' ? { publishedAt: new Date() } : {}),
-        },
-      });
-      if (updated.count === 0) return null;
+    const row = rows[0];
+    if (!row) return null;
 
-      const review = await tx.editorialReview.create({
-        data: {
-          postId: input.postId,
-          reviewerId: input.reviewerId,
-          action: input.action,
-          fromStatus: before.status,
-          toStatus: input.toStatus,
-          note: input.note ?? null,
-          version: before.version + 1,
-        },
-        include: reviewInclude,
-      });
-
-      await tx.auditLog.create({
-        data: {
-          userId: input.reviewerId,
-          action: `BLOG_${input.action.toUpperCase()}`,
-          entity: 'BlogPost',
-          entityId: input.postId,
-          metadata: {
-            action: input.action,
-            fromStatus: before.status,
-            toStatus: input.toStatus,
-            version: before.version + 1,
-          },
-        },
-      });
-
-      const post = await tx.blogPost.findUnique({
-        where: { id: input.postId },
+    const [post, review] = await Promise.all([
+      prisma.blogPost.findUniqueOrThrow({
+        where: { id: row.id },
         select: postSelect,
-      });
+      }),
+      prisma.editorialReview.findUniqueOrThrow({
+        where: { id: row.reviewId },
+        include: reviewInclude,
+      }),
+    ]);
 
-      return { post, review };
-    });
+    return { post, review };
   }
 
   listReviews(postId: string) {
     return prisma.editorialReview.findMany({
       where: { postId },
       include: reviewInclude,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { version: 'desc' }],
     });
   }
 }

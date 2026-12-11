@@ -65,6 +65,18 @@ async function main() {
 
   (globalThis as Record<string, unknown>).io = io;
 
+  httpServer.on('error', (err: NodeJS.ErrnoException) => {
+    if (err.code === 'EADDRINUSE') {
+      logger.error(
+        `Port ${config.port} is already in use. Stop the process using it or start the API with a different PORT (e.g. PORT=4001 pnpm dev).`,
+      );
+    } else {
+      logger.error('HTTP server error:', err);
+    }
+    void prisma.$disconnect();
+    process.exit(1);
+  });
+
   httpServer.listen(config.port, () => {
     logger.info(`Server running on port ${config.port}`);
     logger.info(`API: http://localhost:${config.port}${config.apiPrefix}`);

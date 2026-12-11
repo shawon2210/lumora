@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { prisma } from '@lumora/database';
 import { performance } from 'node:perf_hooks';
+import { randomUUID } from 'node:crypto';
 
 /**
  * Editorial approval concurrency harness.
@@ -135,11 +136,13 @@ async function pessimisticApprove(postId: string, reviewerId: string): Promise<D
 }
 
 /**
- * Candidate B: optimistic concurrency. `updatedAt` acts as the version token
- * for this harness; the production schema will use an explicit integer
- * `version` column. The atomic `updateMany` only matches while the row is
- * still DRAFT *and* unchanged, so exactly one writer wins and the rest observe
- * a stale writer (the API surfaces that as HTTP 409).
+ * Candidate B: optimistic concurrency. `version` is the compare-and-swap
+ * token. A single CTE performs the guarded UPDATE and writes the audit row in
+ * the same statement, so the CAS and the audit trail can never disagree and
+ * the row lock is held for only one round trip. `SKIP LOCKED` makes reviewers
+ * that arrive while a decision is in flight fail immediately instead of
+ * queueing behind the winner. Losers match zero rows and observe a stale
+ * writer (the API surfaces that as HTTP 409).
  */
 async function optimisticApprove(
   postId: string,
@@ -149,26 +152,44 @@ async function optimisticApprove(
   const started = performance.now();
 
   // The reviewer submits the version they observed when opening the review.
-  // A single atomic "UPDATE ... WHERE version = expected" either wins or
-  // matches zero rows: no pre-read, no lock queue.
-  const cas = await prisma.blogPost.updateMany({
-    where: { id: postId, status: 'DRAFT', version: expectedVersion },
-    data: { status: 'PUBLISHED', publishedAt: new Date(), version: { increment: 1 } },
-  });
-  if (cas.count === 0) {
-    return { applied: false, ms: performance.now() - started };
-  }
+  // The UPDATE ... WHERE version = expected either wins or matches zero rows:
+  // no pre-read, no lock queue. The audit insert only runs when the CAS won.
+  const rows = await prisma.$queryRaw<Array<{ id: string }>>`
+    WITH target AS (
+      SELECT id
+      FROM "BlogPost"
+      WHERE id = ${postId}
+        AND status = 'DRAFT'
+        AND version = ${expectedVersion}
+      FOR UPDATE SKIP LOCKED
+    ), updated AS (
+      UPDATE "BlogPost" AS p
+      SET status = 'PUBLISHED',
+          "publishedAt" = NOW(),
+          version = p.version + 1
+      FROM target t
+      WHERE p.id = t.id
+      RETURNING p.id
+    )
+    INSERT INTO "AuditLog"
+      (id, "userId", action, entity, "entityId", metadata, "createdAt")
+    SELECT
+      ${randomUUID()},
+      ${reviewerId},
+      'BLOG_APPROVE',
+      'BlogPost',
+      id,
+      jsonb_build_object(
+        'reviewerId', ${reviewerId},
+        'state', 'DRAFT->PUBLISHED',
+        'model', 'optimistic'
+      ),
+      NOW()
+    FROM updated
+    RETURNING id
+  `;
 
-  await prisma.auditLog.create({
-    data: {
-      userId: reviewerId,
-      action: 'BLOG_APPROVE',
-      entity: 'BlogPost',
-      entityId: postId,
-      metadata: { reviewerId, state: 'DRAFT->PUBLISHED', model: 'optimistic' },
-    },
-  });
-  return { applied: true, ms: performance.now() - started };
+  return { applied: rows.length > 0, ms: performance.now() - started };
 }
 
 async function runConcurrent(
