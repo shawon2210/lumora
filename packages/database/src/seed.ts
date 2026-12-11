@@ -1,17 +1,29 @@
 import '../scripts/env.mjs';
 import { prisma } from './index';
 
+// bcrypt hashes for the documented demo credentials. Kept in sync on reseed so
+// `pnpm db:seed` repairs accounts created from older placeholder hashes.
+const DEMO_PASSWORDS = {
+  admin: '$2a$12$rF66dxWhUSZLU126jxLGKe5yqUklJGlgQ2nXcr/Skrh05898Nl5vO', // Admin123!
+  moderator: '$2a$12$ZLwYzmaIPQIPAcHChqyKmOViio2JLCiRegdkdEQeKOb8hkmyW1XM.', // Moderator123!
+  user: '$2a$12$LeVQ4KqoUPeDtRmty60w3u.3VZACD3yDdgoAo4dTpQhxiDv3Fxq62', // User123!
+} as const;
+
 async function main() {
   console.log('Seeding database...');
 
   // Create admin user (password: Admin123!)
   const admin = await prisma.user.upsert({
     where: { email: 'admin@lumora.app' },
-    update: {},
+    update: {
+      password: DEMO_PASSWORDS.admin,
+      role: 'ADMIN',
+      emailVerified: true,
+    },
     create: {
       email: 'admin@lumora.app',
       name: 'Admin User',
-      password: '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.qT.4TmGmFqO8i', // 'Admin123!'
+      password: DEMO_PASSWORDS.admin,
       role: 'ADMIN',
       subscription: 'ENTERPRISE',
       emailVerified: true,
@@ -22,11 +34,15 @@ async function main() {
   // Create moderator user (password: Moderator123!)
   const moderator = await prisma.user.upsert({
     where: { email: 'moderator@lumora.app' },
-    update: {},
+    update: {
+      password: DEMO_PASSWORDS.moderator,
+      role: 'MODERATOR',
+      emailVerified: true,
+    },
     create: {
       email: 'moderator@lumora.app',
       name: 'Moderator User',
-      password: '$2a$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', // 'Moderator123!'
+      password: DEMO_PASSWORDS.moderator,
       role: 'MODERATOR',
       subscription: 'PRO',
       emailVerified: true,
@@ -37,11 +53,15 @@ async function main() {
   // Create regular user (password: User123!)
   const user = await prisma.user.upsert({
     where: { email: 'user@lumora.app' },
-    update: {},
+    update: {
+      password: DEMO_PASSWORDS.user,
+      role: 'USER',
+      emailVerified: true,
+    },
     create: {
       email: 'user@lumora.app',
       name: 'Regular User',
-      password: '$2a$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', // 'User123!'
+      password: DEMO_PASSWORDS.user,
       role: 'USER',
       subscription: 'FREE',
       emailVerified: true,

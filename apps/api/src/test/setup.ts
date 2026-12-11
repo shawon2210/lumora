@@ -1,7 +1,7 @@
 // Test environment setup
 process.env.JWT_ACCESS_SECRET = 'test-access-secret-key-for-jest-tests-min-32-chars';
 process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-key-for-jest-tests-min-32-chars';
-process.env.DATABASE_URL = 'postgresql://localhost:5432/lumora_test';
+process.env.DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/lumora_test?schema=public';
 process.env.NODE_ENV = 'test';
 process.env.RESEND_API_KEY = 'test-key';
 process.env.GOOGLE_CLIENT_ID = 'test-google-client-id';
