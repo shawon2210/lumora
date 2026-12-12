@@ -11,12 +11,5 @@ export const createPostSchema = z.object({
 
 export const updatePostSchema = createPostSchema.partial();
 
-export const transitionSchema = z.object({
-  action: z.enum(['submit', 'approve', 'request_changes', 'reject']),
-  version: z.coerce.number().int().nonnegative(),
-  note: z.string().max(2000).optional(),
-});
-
 export type CreatePostInput = z.infer<typeof createPostSchema>;
 export type UpdatePostInput = z.infer<typeof updatePostSchema>;
-export type TransitionInput = z.infer<typeof transitionSchema>;
