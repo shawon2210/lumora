@@ -41,14 +41,3 @@ Plan (own words)
    stale-writer 409 handling, and audit/review history.
 7. GitHub — commit and push the verified pipeline.
 
-Final check
-- Both candidates measured; every p95 number stated aloud.
-- Winning architecture is race-free (exactly one applied decision).
-- Allowed transition succeeds; stale/blocked transition returns 409; audit log
-  and editorial review row are written.
-- build / typecheck / lint / test pass uncached.
-
-Recording reminder
-Keep this document open beside the TaskRecorder window for the first 30-40
-seconds of the recording, with both windows fully visible, then proceed with
-the task.
