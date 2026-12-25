@@ -123,7 +123,8 @@ Required in `.env`:
 MIT
 
 
-##editorial-race,test.ts
+############editorial-race,test.ts
+
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { prisma } from '@lumora/database';
 import { performance } from 'node:perf_hooks';
@@ -243,7 +244,7 @@ expect(maxWinners).toBeGreaterThan(1);
 });
 
 
-##editorial-transitions.test.ts
+#######editorial-transitions.test.ts
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { prisma } from '@lumora/database';

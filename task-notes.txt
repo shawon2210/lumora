@@ -1,3 +1,4 @@
+
 LUMORA — Task Metadata & Recording Notes
 
 Domain: Software Engineering (Brownfield Repos, CI/CD, Cloud & Infra)
@@ -6,7 +7,8 @@ Starting Point: Brown Field
 
 Topology: Cursor (LOOKUP) -> vitest (CREATE) -> vitest (LOOKUP) -> Cursor (MODIFY) -> vitest (MODIFY) -> Cursor (MODIFY) -> GitHub (CREATE)
 
-Goal (approved wording)
+Goal (approved)
+
 Diagnose, reproduce and eliminate the concurrent editorial approval race
 condition and PostgreSQL row-lock contention in Lumora's publishing service by
 benchmarking two candidate concurrency architectures against a hard p95
