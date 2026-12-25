@@ -11,6 +11,7 @@ services:
       - ../packages/database/prisma:/var/lib/postgresql/prisma
     ports:
       - '5432:5432'
+    restart: unless-stopped
     healthcheck:
       test: ['CMD', 'pg_isready', '-U', '${POSTGRES_USER:-postgres}']
       interval: 10s
@@ -22,6 +23,7 @@ services:
     container_name: lumora-redis
     ports:
       - '6379:6379'
+    restart: unless-stopped
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 10s

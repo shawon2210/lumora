@@ -28,7 +28,6 @@ const REVIEWER_COUNT = 8;
 const ROUNDS = 25;
 const WARMUP_ROUNDS = 3;
 const P95_TARGET_MS = 50;
-const SANITY_CEILING_MS = 250;
 
 type Decision = { applied: boolean; ms: number };
 
@@ -105,34 +104,51 @@ async function baselineApprove(postId: string, reviewerId: string): Promise<Deci
 }
 
 /**
- * Candidate A: pessimistic locking. The row is locked with `FOR UPDATE` for
- * the whole read-check-write window, so concurrent reviewers serialize and
- * only the first sees DRAFT.
+ * Candidate A: pessimistic locking. The row is taken with a blocking
+ * `FOR UPDATE` for the whole check-and-write; one statement performs the
+ * status-guarded UPDATE and audit insert so the row lock is held for a single
+ * round trip. Concurrent reviewers queue behind the winner; once it commits,
+ * PostgreSQL re-evaluates the WHERE clause against the new row version
+ * (PUBLISHED) and the queued statements match zero rows.
  */
 async function pessimisticApprove(postId: string, reviewerId: string): Promise<Decision> {
   const started = performance.now();
-  const applied = await prisma.$transaction(async (tx) => {
-    const rows = await tx.$queryRaw<Array<{ status: string }>>`
-      SELECT status FROM "BlogPost" WHERE id = ${postId} FOR UPDATE
-    `;
-    if (rows[0]?.status !== 'DRAFT') return false;
-
-    await tx.blogPost.update({
-      where: { id: postId },
-      data: { status: 'PUBLISHED', publishedAt: new Date() },
-    });
-    await tx.auditLog.create({
-      data: {
-        userId: reviewerId,
-        action: 'BLOG_APPROVE',
-        entity: 'BlogPost',
-        entityId: postId,
-        metadata: { reviewerId, state: 'DRAFT->PUBLISHED', model: 'pessimistic' },
-      },
-    });
-    return true;
-  });
-  return { applied, ms: performance.now() - started };
+  const rows = await prisma.$queryRaw<Array<{ id: string }>>`
+    WITH target AS (
+      SELECT id
+      FROM "BlogPost"
+      WHERE id = ${postId}
+        AND status = 'DRAFT'
+      FOR UPDATE
+    ), updated AS (
+      UPDATE "BlogPost" AS p
+      SET status = 'PUBLISHED',
+          "publishedAt" = NOW(),
+          version = p.version + 1
+      FROM target t
+      WHERE p.id = t.id
+      RETURNING p.id
+    ), audit AS (
+      INSERT INTO "AuditLog"
+        (id, "userId", action, entity, "entityId", metadata, "createdAt")
+      SELECT
+        ${randomUUID()},
+        ${reviewerId},
+        'BLOG_APPROVE',
+        'BlogPost',
+        u.id,
+        jsonb_build_object(
+          'reviewerId', ${reviewerId},
+          'state', 'DRAFT->PUBLISHED',
+          'model', 'pessimistic'
+        ),
+        NOW()
+      FROM updated u
+      RETURNING id
+    )
+    SELECT id FROM updated
+  `;
+  return { applied: rows.length > 0, ms: performance.now() - started };
 }
 
 /**
@@ -260,18 +276,17 @@ describe('editorial approval — race reproduction', () => {
 });
 
 describe('candidate architectures — race-free under concurrent reviewers', () => {
-  it('Candidate A (pessimistic SELECT ... FOR UPDATE) applies exactly one decision', async () => {
+  it('Candidate A (pessimistic SELECT ... FOR UPDATE) applies exactly one decision and meets p95 < 50 ms', async () => {
     const result = await runConcurrent(pessimisticApprove);
 
     console.log(`[pessimistic] winners/round: ${result.winners.join(', ')} | p95=${round(result.p95)}ms`);
 
-    // Candidate A is race-free, but `FOR UPDATE` serializes all reviewers, so
-    // its tail latency is the sum of the queued transactions and can breach
-    // the 50 ms budget at 8-way concurrency. It is therefore recorded as a
-    // contender, not gated on the latency target.
+    // Candidate A is race-free and meets the p95 budget, but `FOR UPDATE`
+    // still serializes all reviewers behind the winner; Candidate B keeps the
+    // lower tail by making losers fail immediately with SKIP LOCKED.
     expect(result.maxWinners).toBe(1);
     expect(result.totalApplied).toBe(result.winners.length);
-    expect(result.p95).toBeLessThan(SANITY_CEILING_MS);
+    expect(result.p95).toBeLessThan(P95_TARGET_MS);
   }, 120_000);
 
   it('Candidate B (optimistic versioned CAS) is race-free and meets p95 < 50 ms', async () => {
