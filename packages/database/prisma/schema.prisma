@@ -21,7 +21,10 @@ enum Subscription {
 
 enum BlogPostStatus {
   DRAFT
+  IN_REVIEW
+  CHANGES_REQUESTED
   PUBLISHED
+  REJECTED
   ARCHIVED
 }
 
@@ -54,6 +57,7 @@ model User {
   sessions            Session[]
   accounts            Account[]
   blogPosts           BlogPost[]
+  editorialReviews    EditorialReview[]
   media               Media[]
   folders             Folder[]
   notifications       Notification[]
@@ -109,6 +113,7 @@ model BlogPost {
   canonicalUrl   String?
   authorId    String
   status      BlogPostStatus  @default(DRAFT)
+  version     Int             @default(0)
   publishedAt DateTime?
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
@@ -116,11 +121,31 @@ model BlogPost {
   author     User              @relation(fields: [authorId], references: [id], onDelete: Cascade)
   tags       BlogPostTag[]
   categories BlogPostCategory[]
+  editorialReviews EditorialReview[]
 
   @@index([authorId])
   @@index([status])
   @@index([slug])
   @@index([publishedAt])
+}
+
+model EditorialReview {
+  id         String         @id @default(cuid())
+  postId     String
+  reviewerId String
+  action     String
+  fromStatus BlogPostStatus
+  toStatus   BlogPostStatus
+  note       String?
+  version    Int
+  createdAt  DateTime       @default(now())
+
+  post     BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reviewer User     @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([reviewerId])
+  @@index([createdAt])
 }
 
 model BlogTag {

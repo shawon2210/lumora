@@ -14,6 +14,7 @@ import { generateCsrfToken } from '@/middleware/csrf';
 
 import authRoutes from '@/modules/auth/auth.routes';
 import blogRoutes from '@/modules/blog/blog.routes';
+import editorialRoutes from '@/modules/editorial/editorial.routes';
 import mediaRoutes from '@/modules/media/media.routes';
 import adminRoutes from '@/modules/admin/admin.routes';
 import notificationRoutes from '@/modules/notifications/notifications.routes';
@@ -64,6 +65,7 @@ app.get('/api-docs.json', (_req, res) => res.json(swaggerSpec));
 
 app.use(`${api}/auth`, authRoutes);
 app.use(`${api}/blog`, blogRoutes);
+app.use(`${api}/editorial`, editorialRoutes);
 app.use(`${api}/media`, mediaRoutes);
 app.use(`${api}/admin`, adminRoutes);
 app.use(`${api}/user/notifications`, notificationRoutes);
